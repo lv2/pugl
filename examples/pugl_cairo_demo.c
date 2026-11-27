@@ -353,6 +353,8 @@ updateTimeout(const PuglTestApp* const app)
 int
 main(int argc, char** argv)
 {
+  (void)updateTimeout; // FIXME
+
   PuglTestApp app;
   memset(&app, 0, sizeof(app));
 
@@ -386,6 +388,9 @@ main(int argc, char** argv)
     return logError("Failed to show view (%s)\n", puglStrerror(st));
   }
 
+  puglShow(app.view, PUGL_SHOW_RAISE);
+
+  /*
   PuglFpsPrinter fpsPrinter = {puglGetTime(app.world), 0U};
   while (!app.quit) {
     traje_begin(app.tracer, "loop");
@@ -400,9 +405,12 @@ main(int argc, char** argv)
     traje_end(app.tracer, "loop");
     traje_flush(app.tracer);
   }
+  */
+  st = puglRun(app.world);
 
   puglFreeView(app.view);
   puglFreeWorld(app.world);
   traje_tracer_free(app.tracer);
-  return 0;
+  /* return 0; */
+  return (int)st;
 }

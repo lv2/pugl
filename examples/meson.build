@@ -11,10 +11,13 @@ stub_examples = ['pugl_print_events.c']
 gl_examples = [
   'pugl_clipboard_demo.c',
   'pugl_embed_gl_demo.c',
-  'pugl_gl2_demo.c',
   'pugl_shader_demo.c',
   'pugl_window_demo.c',
 ]
+
+if platform != 'web'
+  gl_examples += ['pugl_gl2_demo.c']
+endif
 
 cairo_examples = [
   'pugl_cairo_demo.c',
@@ -28,7 +31,7 @@ vulkan_examples = ['pugl_vulkan_demo.c']
 warning_level = get_option('warning_level')
 example_c_args = []
 if warning_level == 'everything'
-  if cc.get_id() == 'clang'
+  if cc.get_id() in ['clang', 'emscripten']
     example_c_args += [
       '-Wno-float-equal',
       '-Wno-nrvo',
@@ -105,6 +108,8 @@ else
       c_args: example_defines + example_c_args + defines,
       dependencies: dependencies,
       implicit_include_directories: false,
+      link_args: program_link_args,
+      name_suffix: 'html'
     )
   endforeach
 
@@ -136,6 +141,8 @@ else
         dependencies: dependencies,
         include_directories: gl_include_directories,
         implicit_include_directories: false,
+        link_args: program_link_args + opengl_link_args,
+        name_suffix: 'html'
       )
     endforeach
   endif
@@ -150,6 +157,8 @@ else
         c_args: example_defines + example_c_args + traje_args,
         dependencies: [m_dep, pugl_dep, pugl_cairo_dep, puglutil_dep, traje_dep],
         implicit_include_directories: false,
+        link_args: program_link_args,
+        name_suffix: 'html'
       )
     endforeach
   endif
@@ -167,6 +176,8 @@ else
         c_args: example_defines + example_c_args,
         dependencies: dependencies,
         implicit_include_directories: false,
+        link_args: program_link_args,
+        name_suffix: 'html'
       )
     endforeach
   endif

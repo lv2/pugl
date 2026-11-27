@@ -446,6 +446,11 @@ main(int argc, char** argv)
     return 1;
   }
 
+  app.opts.glApi          = PUGL_OPENGL_ES_API;
+  app.opts.glMajorVersion = 3;
+  app.opts.glMinorVersion = 0;
+  //  app.opts.verbose        = true;
+
   // Create and configure world and view
   setupPugl(&app);
 
@@ -457,6 +462,9 @@ main(int argc, char** argv)
   // Print initial actual view hints (possibly updated by the backend)
   printViewHints(app.view);
 
+  st = puglRun(app.world);
+  (void)updateTimeout;
+  /*
   // Grind away, drawing continuously
   PuglFpsPrinter fpsPrinter = {puglGetTime(app.world), 0U};
   while (!app.quit) {
@@ -466,6 +474,7 @@ main(int argc, char** argv)
     traje_end(app.tracer, "loop");
     traje_flush(app.tracer);
   }
+  */
 
   // Destroy everything
   puglFreeView(app.view);
