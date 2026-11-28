@@ -259,11 +259,9 @@ main(int argc, char** argv)
   puglSetViewString(app.mainView.view, PUGL_WINDOW_TITLE, "Main Window");
 
   PuglStatus st = PUGL_SUCCESS;
-  if ((st = puglRealize(app.mainView.view))) {
-    return logError("Failed to realize view (%s)\n", puglStrerror(st));
+  if ((st = puglShow(app.mainView.view, PUGL_SHOW_RAISE))) {
+    return logError("Failed to show view (%s)\n", puglStrerror(st));
   }
-
-  puglShow(app.mainView.view, PUGL_SHOW_RAISE);
 
   while (!app.quit) {
     puglUpdate(app.world, -1.0);

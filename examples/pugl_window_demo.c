@@ -205,11 +205,9 @@ main(int argc, char** argv)
                              puglGetNativeView(app.cubes[0].view));
     }
 
-    if ((st = puglRealize(view))) {
-      return logError("Failed to create window (%s)\n", puglStrerror(st));
+    if ((st = puglShow(view, PUGL_SHOW_RAISE))) {
+      return logError("Failed to show view (%s)\n", puglStrerror(st));
     }
-
-    puglShow(view, PUGL_SHOW_RAISE);
   }
 
   PuglFpsPrinter fpsPrinter  = {puglGetTime(app.world), 0U};

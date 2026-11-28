@@ -265,7 +265,7 @@ main(int argc, char** argv)
   puglSetViewString(app.parent, PUGL_WINDOW_TITLE, (const char*)title);
 
   if ((st = puglRealize(app.parent))) {
-    return logError("Failed to create parent window (%s)\n", puglStrerror(st));
+    return logError("Failed to realize parent (%s)\n", puglStrerror(st));
   }
 
   puglSetParent(app.child, puglGetNativeView(app.parent));
@@ -287,7 +287,7 @@ main(int argc, char** argv)
   puglSetEventFunc(app.child, onEvent);
 
   if ((st = puglRealize(app.child))) {
-    return logError("Failed to create child window (%s)\n", puglStrerror(st));
+    return logError("Failed to realize child (%s)\n", puglStrerror(st));
   }
 
   puglShow(app.parent, PUGL_SHOW_RAISE);

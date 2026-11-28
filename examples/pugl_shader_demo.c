@@ -497,6 +497,7 @@ updateTimeout(const PuglTestApp* const app)
 int
 main(int argc, char** argv)
 {
+  PuglStatus  st  = PUGL_SUCCESS;
   PuglTestApp app = {0};
 
   app.programPath         = argv[0];
@@ -515,15 +516,13 @@ main(int argc, char** argv)
   // Create and configure world and view
   setupPugl(&app);
 
-  // Realize window (which will send a PUGL_REALIZE event)
-  const PuglStatus st = puglRealize(app.view);
-  if (st) {
-    return logError("Failed to create window (%s)\n", puglStrerror(st));
+  // Realize and show view
+  if ((st = puglShow(app.view, PUGL_SHOW_RAISE))) {
+    return logError("Failed to show view (%s)\n", puglStrerror(st));
   }
 
-  // Show window
+  // Print initial actual view hints (possibly updated by the backend)
   printViewHints(app.view);
-  puglShow(app.view, PUGL_SHOW_RAISE);
 
   // Grind away, drawing continuously
   PuglFpsPrinter fpsPrinter = {puglGetTime(app.world), 0U};
@@ -535,13 +534,10 @@ main(int argc, char** argv)
     traje_flush(app.tracer);
   }
 
-  // Destroy window (which will send a PUGL_UNREALIZE event)
+  // Destroy everything
   puglFreeView(app.view);
-
-  // Free everything else
   puglFreeWorld(app.world);
   free(app.rects);
-
   traje_tracer_free(app.tracer);
 
   return 0;

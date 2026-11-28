@@ -249,10 +249,6 @@ main(int argc, char** argv)
   puglSetHandle(view, &app.cube);
   puglSetEventFunc(view, onEvent);
 
-  if ((st = puglRealize(view))) {
-    return logError("Failed to realize view (%s)\n", puglStrerror(st));
-  }
-
   if ((st = puglShow(view, PUGL_SHOW_RAISE))) {
     return logError("Failed to show view (%s)\n", puglStrerror(st));
   }

@@ -376,12 +376,10 @@ main(int argc, char** argv)
   puglSetViewHint(app.view, PUGL_IGNORE_KEY_REPEAT, app.opts.ignoreKeyRepeat);
   puglSetEventFunc(app.view, onEvent);
 
-  PuglStatus st = puglRealize(app.view);
+  PuglStatus st = puglShow(app.view, PUGL_SHOW_RAISE);
   if (st) {
-    return logError("Failed to create window (%s)\n", puglStrerror(st));
+    return logError("Failed to show view (%s)\n", puglStrerror(st));
   }
-
-  puglShow(app.view, PUGL_SHOW_RAISE);
 
   PuglFpsPrinter fpsPrinter = {puglGetTime(app.world), 0U};
   while (!app.quit) {
