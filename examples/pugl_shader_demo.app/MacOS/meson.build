@@ -7,4 +7,5 @@ executable(
   c_args: example_defines + example_c_args + opengl_args,
   dependencies: [pugl_dep, pugl_gl_dep, dl_dep, puglutil_dep, traje_dep],
   implicit_include_directories: false,
+  include_directories: gl_include_directories,
 )

@@ -1,15 +1,30 @@
-# Copyright 2021-2022 David Robillard <d@drobilla.net>
+# Copyright 2021-2026 David Robillard <d@drobilla.net>
 # SPDX-License-Identifier: 0BSD OR ISC
 
-shader_files = files(
-  'header_320_es.glsl',
-  'header_330.glsl',
-  'header_420.glsl',
-  'rect.frag',
-  'rect.vert',
-)
+file2c = find_program('../../scripts/file2c.py')
 
-# Copy shader sources for GL examples
-foreach shader_file : shader_files
-  configure_file(copy: true, input: shader_file, output: '@PLAINNAME@')
+shader_names = [
+  ['header_320_es', 'glsl'],
+  ['header_330', 'glsl'],
+  ['header_420', 'glsl'],
+  ['rect', 'frag'],
+  ['rect', 'vert'],
+]
+
+shader_headers = []
+foreach entry : shader_names
+  name = entry[0]
+  ext = entry[1]
+  symbol = 'shaders_' + name + '_' + ext
+  header_name = symbol + '.h'
+
+  shader_headers += [
+    custom_target(
+      header_name,
+      build_by_default: true,
+      command: [file2c, '-n', symbol, '-o', '@OUTPUT0@', '@INPUT@'],
+      input: files(name + '.' + ext),
+      output: header_name,
+    ),
+  ]
 endforeach

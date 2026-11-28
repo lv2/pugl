@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: ISC
 
 /*
-  An example of drawing with OpenGL 3/4.
+  An example of drawing with OpenGL 3.2, 4.2, and ES 3.2.
 
   This is an example of using OpenGL for pixel-perfect 2D drawing.  It uses
   pixel coordinates for positions and sizes so that things work roughly like a
@@ -23,7 +23,13 @@
 
 #define PUGL_NO_INCLUDE_GL_H
 
-#include "file_utils.h"
+// Include shader string headers generated from the source files
+#include "shaders_header_320_es_glsl.h"
+#include "shaders_header_330_glsl.h"
+#include "shaders_header_420_glsl.h"
+#include "shaders_rect_frag.h"
+#include "shaders_rect_vert.h"
+
 #include "shader_utils.h"
 
 #include "glad/glad.h"
@@ -41,15 +47,8 @@
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#ifdef __APPLE__
-#  define SHADER_DIR "../"
-#else
-#  define SHADER_DIR "shaders/"
-#endif
 
 static const PuglSpan  defaultSpan   = 512;
 static const uintptr_t resizeTimerId = 1U;
@@ -249,37 +248,6 @@ makeRects(const size_t numRects)
   return rects;
 }
 
-static char*
-loadShader(const char* const programPath, const char* const name)
-{
-  fprintf(stderr, "Loading shader %s\n", name);
-  FILE* const file = resourceFile(programPath, PUGL_DATA_DIR, name);
-  if (!file) {
-    logError("Failed to open '%s'\n", name);
-    return NULL;
-  }
-
-  fseek(file, 0, SEEK_END);
-  const long filePos = ftell(file);
-  if (filePos <= 0) {
-    fclose(file);
-    return NULL;
-  }
-
-  fseek(file, 0, SEEK_SET);
-  const size_t fileSize = (size_t)filePos;
-  char*        source   = (char*)calloc(1, fileSize + 1U);
-
-  if (fread(source, 1, fileSize, file) != fileSize) {
-    free(source);
-    source = NULL;
-  }
-
-  fclose(file);
-
-  return source;
-}
-
 static int
 parseOptions(PuglTestApp* app, int argc, char** argv)
 {
@@ -344,20 +312,19 @@ setupPugl(PuglTestApp* app)
 static PuglStatus
 setupGl(PuglTestApp* app)
 {
-  // Load GL and determine the shader header to load
-  const char* headerFile = NULL;
+  // Load GL and determine which shader header to use
+  const char* headerSource = NULL;
   if (app->opts.glApi == PUGL_OPENGL_API) {
     if (!gladLoadGLLoader((GLADloadproc)&puglGetProcAddress)) {
       logError("Failed to load OpenGL\n");
       return PUGL_FAILURE;
     }
 
-    headerFile =
-      (app->opts.glMajorVersion == 3 && app->opts.glMinorVersion == 3)
-        ? (SHADER_DIR "header_330.glsl")
-      : (app->opts.glMajorVersion == 4 && app->opts.glMinorVersion == 2)
-        ? (SHADER_DIR "header_420.glsl")
-        : NULL;
+    if (app->opts.glMajorVersion == 3 && app->opts.glMinorVersion == 3) {
+      headerSource = (const char*)shaders_header_330_glsl;
+    } else if (app->opts.glMajorVersion == 4 && app->opts.glMinorVersion == 2) {
+      headerSource = (const char*)shaders_header_420_glsl;
+    }
 
   } else if (app->opts.glApi == PUGL_OPENGL_ES_API) {
     if (!gladLoadGLES2Loader((GLADloadproc)&puglGetProcAddress)) {
@@ -365,38 +332,29 @@ setupGl(PuglTestApp* app)
       return PUGL_FAILURE;
     }
 
-    headerFile =
-      (app->opts.glMajorVersion == 3 && app->opts.glMinorVersion == 2)
-        ? (SHADER_DIR "header_320_es.glsl")
-        : NULL;
+    if (app->opts.glMajorVersion == 3 && app->opts.glMinorVersion == 2) {
+      headerSource = (const char*)shaders_header_320_es_glsl;
+    }
 
   } else {
     logError("Unsupported API\n");
     return PUGL_FAILURE;
   }
 
-  if (!headerFile) {
-    logError("Unsupported OpenGL version\n");
+  if (!headerSource) {
+    logError("Unsupported OpenGL version %d.%d\n",
+             app->opts.glMajorVersion,
+             app->opts.glMinorVersion);
     return PUGL_FAILURE;
   }
 
-  // Load shader sources
-  char* const headerSource = loadShader(app->programPath, headerFile);
-
-  char* const vertexSource =
-    loadShader(app->programPath, SHADER_DIR "rect.vert");
-
-  char* const fragmentSource =
-    loadShader(app->programPath, SHADER_DIR "rect.frag");
-
-  // Compile rectangle shaders and program
+  // Compile rectangle vertex/fragment shaders with headers into a program
+  const char* const vertexSource   = (const char*)shaders_rect_vert;
+  const char* const fragmentSource = (const char*)shaders_rect_frag;
   if (headerSource && vertexSource && fragmentSource) {
     app->drawRect = compileProgram(headerSource, vertexSource, fragmentSource);
   }
 
-  free(fragmentSource);
-  free(vertexSource);
-  free(headerSource);
   if (!app->drawRect.program) {
     logError("Failed to compile shader program\n");
     return PUGL_FAILURE;

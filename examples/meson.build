@@ -3,6 +3,7 @@
 
 data_dir = get_option('prefix') / get_option('datadir') / 'pugl-0'
 example_defines = ['-DPUGL_DATA_DIR="@0@"'.format(data_dir)]
+gl_include_directories = include_directories(['shaders'])
 
 stub_examples = ['pugl_print_events.c']
 
@@ -69,8 +70,6 @@ subdir('shaders')
 if host_machine.system() == 'darwin'
   # On Darwin, build examples as application bundles (required to work properly)
 
-  subdir('pugl_clipboard_demo.app')
-
   if cairo_dep.found()
     subdir('pugl_cairo_demo.app')
     subdir('pugl_embed_cairo_demo.app')
@@ -78,6 +77,7 @@ if host_machine.system() == 'darwin'
   endif
 
   if opengl_dep.found()
+    subdir('pugl_clipboard_demo.app')
     subdir('pugl_cursor_demo.app')
     subdir('pugl_embed_demo.app')
     subdir('pugl_shader_demo.app')
@@ -116,7 +116,7 @@ else
 
       dependencies = [m_dep, pugl_dep, pugl_gl_dep, puglutil_dep]
       if target == 'pugl_shader_demo'
-        source += ['glad/glad.c']
+        source += ['glad/glad.c'] + shader_headers
         dependencies += [dl_dep, traje_dep]
         c_args += traje_args
         if cc.get_id() == 'gcc' and warning_level in ['everything', '3']
@@ -129,6 +129,7 @@ else
         source,
         c_args: c_args,
         dependencies: dependencies,
+        include_directories: gl_include_directories,
         implicit_include_directories: false,
       )
     endforeach
