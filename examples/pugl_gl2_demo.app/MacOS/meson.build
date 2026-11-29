@@ -1,0 +1,11 @@
+# Copyright 2021-2026 David Robillard <d@drobilla.net>
+# SPDX-License-Identifier: 0BSD OR ISC
+
+executable(
+  'pugl_gl2_demo',
+  ['../../pugl_gl2_demo.c'],
+  c_args: example_defines + example_c_args + opengl_args,
+  dependencies: [pugl_dep, pugl_gl_dep, puglutil_dep],
+  implicit_include_directories: false,
+  include_directories: gl_include_directories,
+)

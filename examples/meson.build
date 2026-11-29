@@ -11,6 +11,7 @@ gl_examples = [
   'pugl_clipboard_demo.c',
   'pugl_cursor_demo.c',
   'pugl_embed_demo.c',
+  'pugl_gl2_demo.c',
   'pugl_shader_demo.c',
   'pugl_window_demo.c',
 ]
