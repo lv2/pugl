@@ -467,7 +467,7 @@ main(int argc, char** argv)
 
   // Parse command line options
   if (parseOptions(&app, argc, argv)) {
-    puglPrintTestUsage("pugl_shader_demo", "[NUM_RECTS] [GL_MAJOR]");
+    puglPrintTestUsage("pugl_shader_demo", "[NUM_RECTS]");
     return 1;
   }
 

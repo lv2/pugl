@@ -1939,7 +1939,7 @@ run(int argc, char** argv)
   const char* const     programPath = argv[0];
   const PuglTestOptions opts        = puglParseTestOptions(&argc, &argv);
   if (opts.help) {
-    puglPrintTestUsage(programPath, "");
+    puglPrintTestUsage(programPath, "[NUM_RECTS]");
     return 0;
   }
 
