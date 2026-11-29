@@ -4,10 +4,9 @@
 #ifndef TRAJE_TRAJE_HPP
 #define TRAJE_TRAJE_HPP
 
-#include "traje.h"
+#include <traje/traje.h>
 
 #include <cstddef>
-#include <string_view>
 
 namespace traje {
 

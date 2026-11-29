@@ -7,6 +7,7 @@
 #include <pugl/attributes.h>
 #include <pugl/pugl.h>
 
+#include <stdbool.h>
 #include <stddef.h>
 
 PUGL_BEGIN_DECLS

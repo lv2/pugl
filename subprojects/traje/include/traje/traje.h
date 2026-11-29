@@ -4,12 +4,10 @@
 #ifndef TRAJE_TRAJE_H
 #define TRAJE_TRAJE_H
 
-#ifndef TRAJE_ENABLED
-#  include <stddef.h>
-#endif
-
 #ifdef __cplusplus
 extern "C" {
+#elif !defined(TRAJE_ENABLED)
+#  include <stddef.h>
 #endif
 
 /// A tracer that records events in memory and occasionally flushes to file
