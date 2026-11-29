@@ -1,6 +1,7 @@
 // Copyright 2012-2026 David Robillard <d@drobilla.net>
 // SPDX-License-Identifier: ISC
 
+#include "cube.h"
 #include "cube_view.h"
 
 #include <puglutil/demo_utils.h>

@@ -3,6 +3,7 @@
 
 // A demonstration of using clipboards for copy/paste and drag and drop
 
+#include "cube.h"
 #include "cube_view.h"
 
 #include <puglutil/test_utils.h>

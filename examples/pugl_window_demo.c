@@ -3,6 +3,7 @@
 
 // A demonstration of using multiple top-level windows
 
+#include "cube.h"
 #include "cube_view.h"
 
 #include <puglutil/demo_utils.h>
