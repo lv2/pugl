@@ -1,4 +1,4 @@
-// Copyright 2012-2025 David Robillard <d@drobilla.net>
+// Copyright 2012-2026 David Robillard <d@drobilla.net>
 // SPDX-License-Identifier: ISC
 
 // A demonstration of using multiple top-level windows
@@ -18,12 +18,10 @@
 
 typedef struct {
   PuglView* view;
-  double    xAngle;
-  double    yAngle;
+  Cube      model;
   double    lastMouseX;
   double    lastMouseY;
   double    lastDrawTime;
-  float     dist;
   bool      entered;
 } CubeView;
 
@@ -37,6 +35,8 @@ typedef struct {
 
 static const uint8_t pad = 64U;
 
+static const Cube initialModel = {{0.0f, 0.0f, 10.0f}, 1.0f, 30.0f, -30.0f};
+
 static void
 onExpose(PuglView* view)
 {
@@ -46,18 +46,19 @@ onExpose(PuglView* view)
 
   if (app->continuous) {
     const double thisTime = puglGetTime(app->world);
-    const double dTime    = thisTime - cube->lastDrawTime;
+    const float  dTime    = (float)(thisTime - cube->lastDrawTime);
 
-    cube->xAngle = fmod(cube->xAngle + (dTime * 100.0), 360.0);
-    cube->yAngle = fmod(cube->yAngle + (dTime * 100.0), 360.0);
-
+    cube->model.xAngle = fmodf(cube->model.xAngle + (dTime * 100.0f), 360.0f);
+    cube->model.yAngle = fmodf(cube->model.yAngle + (dTime * 100.0f), 360.0f);
     cube->lastDrawTime = thisTime;
   }
 
+  const float bg = cube->entered ? 0.1f : 0.0f;
+  glClearColor(bg, bg, bg, 1.0f);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
   const PuglArea size = puglGetSizeHint(view, PUGL_CURRENT_SIZE);
-  reshapeCube(size.width, size.height);
-  displayCube(
-    view, cube->dist, (float)cube->xAngle, (float)cube->yAngle, cube->entered);
+  displayCube(&cube->model, size.width, size.height, !puglHasFocus(view));
 }
 
 static void
@@ -122,14 +123,15 @@ onEvent(PuglView* view, const PuglEvent* event)
     onKeyPress(view, &event->key);
     break;
   case PUGL_MOTION:
-    cube->xAngle -= event->motion.x - cube->lastMouseX;
-    cube->yAngle += event->motion.y - cube->lastMouseY;
+    cube->model.xAngle -= (float)(event->motion.x - cube->lastMouseX);
+    cube->model.yAngle += (float)(event->motion.y - cube->lastMouseY);
     cube->lastMouseX = event->motion.x;
     cube->lastMouseY = event->motion.y;
     redisplayView(app, view);
     break;
   case PUGL_SCROLL:
-    cube->dist = fmaxf(10.0f, cube->dist + (float)event->scroll.dy);
+    cube->model.pos[2] =
+      fmaxf(10.0f, cube->model.pos[2] + (float)event->scroll.dy);
     redisplayView(app, view);
     break;
   case PUGL_POINTER_IN:
@@ -177,7 +179,7 @@ main(int argc, char** argv)
     CubeView* cube = &app.cubes[i];
     PuglView* view = cube->view;
 
-    cube->dist = 10;
+    cube->model = initialModel;
 
     puglSetViewString(view, PUGL_WINDOW_TITLE, "Pugl Window Demo");
     puglSetPositionHint(view,

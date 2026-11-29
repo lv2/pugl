@@ -1,4 +1,4 @@
-// Copyright 2012-2020 David Robillard <d@drobilla.net>
+// Copyright 2012-2026 David Robillard <d@drobilla.net>
 // SPDX-License-Identifier: ISC
 
 #ifndef EXAMPLES_CUBE_VIEW_H
@@ -7,7 +7,6 @@
 #include <puglutil/mat.h>
 
 #include <pugl/gl.h>
-#include <pugl/pugl.h>
 
 #include <stdbool.h>
 
@@ -105,10 +104,20 @@ static const float cubeSideLineColors[] = {
 
 // clang-format on
 
+typedef struct {
+  float pos[3];
+  float size;
+  float xAngle;
+  float yAngle;
+} Cube;
+
 static inline void
-reshapeCube(const PuglSpan width, const PuglSpan height)
+displayCube(const Cube* const cube,
+            const uint16_t    viewWidth,
+            const uint16_t    viewHeight,
+            const bool        wireframe)
 {
-  const float aspect = (float)width / (float)height;
+  const float aspect = (float)viewWidth / (float)viewHeight;
 
   glEnable(GL_CULL_FACE);
   glCullFace(GL_BACK);
@@ -119,35 +128,19 @@ reshapeCube(const PuglSpan width, const PuglSpan height)
 
   glMatrixMode(GL_PROJECTION);
   glLoadIdentity();
-  glViewport(0, 0, width, height);
+  glViewport(0, 0, viewWidth, viewHeight);
 
   float projection[16];
   perspective(projection, 1.8f, aspect, 1.0f, 100.0f);
   glLoadMatrixf(projection);
-}
 
-static inline void
-displayCube(PuglView* const view,
-            const float     distance,
-            const float     xAngle,
-            const float     yAngle,
-            const bool      entered)
-{
   glMatrixMode(GL_MODELVIEW);
   glLoadIdentity();
-  glTranslatef(0.0f, 0.0f, distance * -1.0f);
-  glRotatef(xAngle, 0.0f, 1.0f, 0.0f);
-  glRotatef(yAngle, 1.0f, 0.0f, 0.0f);
+  glTranslatef(-cube->pos[0], -cube->pos[1], -cube->pos[2]);
+  glRotatef(cube->xAngle, 0.0f, 1.0f, 0.0f);
+  glRotatef(cube->yAngle, 1.0f, 0.0f, 0.0f);
 
-  if (entered) {
-    glClearColor(0.13f, 0.14f, 0.14f, 1.0f);
-  } else {
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-  }
-
-  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-  if (puglHasFocus(view)) {
+  if (!wireframe) {
     // Draw cube surfaces
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_COLOR_ARRAY);

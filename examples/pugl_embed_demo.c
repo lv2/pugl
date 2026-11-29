@@ -1,4 +1,4 @@
-// Copyright 2012-2025 David Robillard <d@drobilla.net>
+// Copyright 2012-2026 David Robillard <d@drobilla.net>
 // SPDX-License-Identifier: ISC
 
 #include "cube_view.h"
@@ -20,8 +20,7 @@ typedef struct {
   PuglWorld* world;
   PuglView*  parent;
   PuglView*  child;
-  double     xAngle;
-  double     yAngle;
+  Cube       model;
   double     lastMouseX;
   double     lastMouseY;
   double     lastDrawTime;
@@ -59,17 +58,18 @@ onExpose(PuglView* view)
 
   const double thisTime = puglGetTime(app->world);
   if (app->continuous) {
-    const double dTime =
-      (thisTime - app->lastDrawTime) * (app->reversing ? -1.0 : 1.0);
+    const float dTime =
+      (float)(thisTime - app->lastDrawTime) * (app->reversing ? -1.0f : 1.0f);
 
-    app->xAngle = fmod(app->xAngle + (dTime * 100.0), 360.0);
-    app->yAngle = fmod(app->yAngle + (dTime * 100.0), 360.0);
+    app->model.xAngle = fmodf(app->model.xAngle + (dTime * 100.0f), 360.0f);
+    app->model.yAngle = fmodf(app->model.yAngle + (dTime * 100.0f), 360.0f);
   }
 
-  reshapeCube(size.width, size.height);
+  const float bg = app->mouseEntered ? 0.1f : 0.0f;
+  glClearColor(bg, bg, bg, 1.0f);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-  displayCube(
-    view, app->dist, (float)app->xAngle, (float)app->yAngle, app->mouseEntered);
+  displayCube(&app->model, size.width, size.height, !puglHasFocus(view));
 
   app->lastDrawTime = thisTime;
 }
@@ -188,8 +188,8 @@ onEvent(PuglView* view, const PuglEvent* event)
     onKeyPress(view, &event->key);
     break;
   case PUGL_MOTION:
-    app->xAngle -= event->motion.x - app->lastMouseX;
-    app->yAngle += event->motion.y - app->lastMouseY;
+    app->model.xAngle -= (float)(event->motion.x - app->lastMouseX);
+    app->model.yAngle += (float)(event->motion.y - app->lastMouseY);
     app->lastMouseX = event->motion.x;
     app->lastMouseY = event->motion.y;
     if (!app->continuous) {
@@ -232,8 +232,13 @@ main(int argc, char** argv)
     return 1;
   }
 
-  app.continuous = opts.continuous;
-  app.verbose    = opts.verbose;
+  app.model.pos[0] = 0.0f;
+  app.model.pos[1] = 0.0f;
+  app.model.pos[2] = 10.0f;
+  app.model.xAngle = 30.0f;
+  app.model.yAngle = -30.0f;
+  app.continuous   = opts.continuous;
+  app.verbose      = opts.verbose;
 
   app.world  = puglNewWorld(PUGL_PROGRAM, 0);
   app.parent = puglNewView(app.world);

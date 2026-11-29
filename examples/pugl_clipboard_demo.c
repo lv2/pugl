@@ -19,8 +19,7 @@
 
 typedef struct {
   PuglView* view;
-  double    xAngle;
-  double    yAngle;
+  Cube      model;
   double    lastMouseX;
   double    lastMouseY;
   double    lastDrawTime;
@@ -44,16 +43,18 @@ onDisplay(PuglView* view)
 
   const double thisTime = puglGetTime(app->world);
   if (app->continuous) {
-    const double dTime = thisTime - cube->lastDrawTime;
+    const float dTime = (float)(thisTime - cube->lastDrawTime);
 
-    cube->xAngle = fmod(cube->xAngle + (dTime * 100.0), 360.0);
-    cube->yAngle = fmod(cube->yAngle + (dTime * 100.0), 360.0);
+    cube->model.xAngle = fmodf(cube->model.xAngle + (dTime * 100.0f), 360.0f);
+    cube->model.yAngle = fmodf(cube->model.yAngle + (dTime * 100.0f), 360.0f);
   }
 
+  const float bg = cube->entered ? 0.1f : 0.0f;
+  glClearColor(bg, bg, bg, 1.0f);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
   const PuglArea size = puglGetSizeHint(view, PUGL_CURRENT_SIZE);
-  reshapeCube(size.width, size.height);
-  displayCube(
-    view, 10.0f, (float)cube->xAngle, (float)cube->yAngle, cube->entered);
+  displayCube(&cube->model, size.width, size.height, !puglHasFocus(view));
 
   cube->lastDrawTime = thisTime;
 }
@@ -171,8 +172,8 @@ onEvent(PuglView* view, const PuglEvent* event)
 #if defined(__GNUC__) && (__GNUC__ >= 5)
 #  pragma GCC diagnostic pop
 #endif
-    cube->xAngle -= (event->motion.x - cube->lastMouseX) / 2.0;
-    cube->yAngle += (event->motion.y - cube->lastMouseY) / 2.0;
+    cube->model.xAngle -= (float)(event->motion.x - cube->lastMouseX) / 2.0f;
+    cube->model.yAngle += (float)(event->motion.y - cube->lastMouseY) / 2.0f;
     cube->lastMouseX = event->motion.x;
     cube->lastMouseY = event->motion.y;
     redisplayView(app, view);
@@ -214,14 +215,17 @@ main(int argc, char** argv)
 
   PuglTestApp app = {0};
 
-  app.world           = puglNewWorld(PUGL_PROGRAM, 0);
-  app.cube.view       = puglNewView(app.world);
-  app.cube.xAngle     = 30.0;
-  app.cube.yAngle     = -30.0;
-  app.cube.lastMouseX = (double)NAN;
-  app.cube.lastMouseY = (double)NAN;
-  app.verbose         = opts.verbose;
-  app.continuous      = opts.continuous;
+  app.world             = puglNewWorld(PUGL_PROGRAM, 0);
+  app.cube.view         = puglNewView(app.world);
+  app.cube.model.pos[0] = 0.0f;
+  app.cube.model.pos[1] = 0.0f;
+  app.cube.model.pos[2] = 10.0f;
+  app.cube.model.xAngle = 30.0f;
+  app.cube.model.yAngle = -30.0f;
+  app.cube.lastMouseX   = (double)NAN;
+  app.cube.lastMouseY   = (double)NAN;
+  app.verbose           = opts.verbose;
+  app.continuous        = opts.continuous;
 
   PuglStatus      st   = PUGL_SUCCESS;
   PuglView* const view = app.cube.view;
