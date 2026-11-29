@@ -1,4 +1,4 @@
-// Copyright 2020-202y2 David Robillard <d@drobilla.net>
+// Copyright 2020-2026 David Robillard <d@drobilla.net>
 // SPDX-License-Identifier: ISC
 
 #ifndef TRAJE_TRAJE_HPP
