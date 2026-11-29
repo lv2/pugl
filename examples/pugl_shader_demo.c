@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: ISC
 
 /*
-  An example of drawing with OpenGL 3.2, 4.2, and ES 3.2.
+  An example of drawing with OpenGL 3.2, 4.2, and ES 3.0.
 
   This is an example of using OpenGL for pixel-perfect 2D drawing.  It uses
   pixel coordinates for positions and sizes so that things work roughly like a
@@ -24,7 +24,7 @@
 #define PUGL_NO_INCLUDE_GL_H
 
 // Include shader string headers generated from the source files
-#include "shaders_header_320_es_glsl.h"
+#include "shaders_header_300_es_glsl.h"
 #include "shaders_header_330_glsl.h"
 #include "shaders_header_420_glsl.h"
 #include "shaders_rect_frag.h"
@@ -332,8 +332,8 @@ setupGl(PuglTestApp* app)
       return PUGL_FAILURE;
     }
 
-    if (app->opts.glMajorVersion == 3 && app->opts.glMinorVersion == 2) {
-      headerSource = (const char*)shaders_header_320_es_glsl;
+    if (app->opts.glMajorVersion == 3 && app->opts.glMinorVersion == 0) {
+      headerSource = (const char*)shaders_header_300_es_glsl;
     }
 
   } else {

@@ -1,4 +1,4 @@
-#version 320 es
+#version 300 es
 
 #define NOPERSPECTIVE
 #define INTER(qualifiers)

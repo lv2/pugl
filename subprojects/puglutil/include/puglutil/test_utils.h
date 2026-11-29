@@ -218,7 +218,7 @@ static inline void
 puglPrintTestUsage(const char* prog, const char* posHelp)
 {
   printf("Usage: %s [OPTION]... %s\n\n"
-         "  -E  Use OpenGL ES\n"
+         "  -E  Use OpenGL ES (3.0 by default)\n"
          "  -G  OpenGL context version\n"
          "  -a  Enable anti-aliasing\n"
          "  -b  Block and only update on user input\n"
@@ -256,7 +256,9 @@ puglParseTestOptions(int* pargc, char*** pargv)
   int          i    = 1;
   for (; i < *pargc; ++i) {
     if (!strcmp(argv[i], "-E")) {
-      opts.glApi = PUGL_OPENGL_ES_API;
+      opts.glApi          = PUGL_OPENGL_ES_API;
+      opts.glMajorVersion = 3;
+      opts.glMinorVersion = 0;
     } else if (!strcmp(argv[i], "-G")) {
       if (++i == *pargc) {
         fprintf(stderr, "error: Missing OpenGL version argument\n");

@@ -4,7 +4,7 @@
 file2c = find_program('../../scripts/file2c.py')
 
 shader_names = [
-  ['header_320_es', 'glsl'],
+  ['header_300_es', 'glsl'],
   ['header_330', 'glsl'],
   ['header_420', 'glsl'],
   ['rect', 'frag'],
