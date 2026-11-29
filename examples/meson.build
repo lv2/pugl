@@ -44,6 +44,7 @@ if warning_level == 'everything'
   elif cc.get_id() == 'gcc'
     example_c_args += [
       '-Wno-float-equal',
+      '-Wno-strict-overflow',
       '-Wno-switch-enum',
     ]
   elif cc.get_id() == 'msvc'

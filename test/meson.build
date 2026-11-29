@@ -4,9 +4,15 @@
 # Suppress some additional C warnings in tests
 test_c_args = []
 if get_option('warning_level') == 'everything'
-  if cc.get_id() in ['clang', 'gcc']
+  if cc.get_id() == 'clang'
     test_c_args += [
       '-Wno-float-equal',
+      '-Wno-switch-enum',
+    ]
+  elif cc.get_id() == 'gcc'
+    test_c_args += [
+      '-Wno-float-equal',
+      '-Wno-strict-overflow',
       '-Wno-switch-enum',
     ]
   elif cc.get_id() == 'msvc'

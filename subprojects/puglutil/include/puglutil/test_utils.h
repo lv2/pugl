@@ -235,9 +235,9 @@ puglPrintTestUsage(const char* prog, const char* posHelp)
 }
 
 static inline PuglTestOptions
-puglParseTestOptions(int* pargc, char*** pargv)
+puglDefaultTestOptions(void)
 {
-  PuglTestOptions opts = {
+  const PuglTestOptions opts = {
     0,
     PUGL_TRUE,
     PUGL_DONT_CARE,
@@ -251,58 +251,70 @@ puglParseTestOptions(int* pargc, char*** pargv)
     false,
     false,
   };
+  return opts;
+}
 
+static inline int
+puglParseMoreTestOptions(PuglTestOptions* const opts,
+                         int* const             pargc,
+                         char*** const          pargv)
+{
+  int          st   = 0;
   char** const argv = *pargv;
   int          i    = 1;
-  for (; i < *pargc; ++i) {
+  for (; !st && i < *pargc && argv[i][0] == '-'; ++i) {
     if (!strcmp(argv[i], "-E")) {
-      opts.glApi          = PUGL_OPENGL_ES_API;
-      opts.glMajorVersion = 3;
-      opts.glMinorVersion = 0;
+      opts->glApi          = PUGL_OPENGL_ES_API;
+      opts->glMajorVersion = 3;
+      opts->glMinorVersion = 0;
     } else if (!strcmp(argv[i], "-G")) {
-      if (++i == *pargc) {
-        fprintf(stderr, "error: Missing OpenGL version argument\n");
-        return opts;
+      int matches = 0;
+      if (++i < *pargc) {
+        matches = sscanf(
+          argv[i], "%d.%d", &opts->glMajorVersion, &opts->glMinorVersion);
       }
 
-      const int matches =
-        sscanf(argv[i], "%d.%d", &opts.glMajorVersion, &opts.glMinorVersion);
       if (matches != 2) {
         fprintf(stderr, "error: Invalid OpenGL version argument\n");
-        return opts;
+        st = -1;
       }
     } else if (!strcmp(argv[i], "-a")) {
-      opts.samples = 4;
+      opts->samples = 4;
     } else if (!strcmp(argv[i], "-b")) {
-      opts.continuous = false;
+      opts->continuous = false;
     } else if (!strcmp(argv[i], "-d")) {
-      opts.doubleBuffer = PUGL_FALSE;
+      opts->doubleBuffer = PUGL_FALSE;
     } else if (!strcmp(argv[i], "-e")) {
-      opts.errorChecking = PUGL_TRUE;
+      opts->errorChecking = PUGL_TRUE;
     } else if (!strcmp(argv[i], "-f")) {
-      opts.sync = PUGL_FALSE;
+      opts->sync = PUGL_FALSE;
     } else if (!strcmp(argv[i], "-h")) {
-      opts.help = true;
-      return opts;
+      opts->help = true;
+      st         = 1;
     } else if (!strcmp(argv[i], "-i")) {
-      opts.ignoreKeyRepeat = true;
+      opts->ignoreKeyRepeat = true;
     } else if (!strcmp(argv[i], "-r")) {
-      opts.resizable = true;
+      opts->resizable = true;
     } else if (!strcmp(argv[i], "-s")) {
-      opts.sync = PUGL_TRUE;
+      opts->sync = PUGL_TRUE;
     } else if (!strcmp(argv[i], "-v")) {
-      opts.verbose = true;
-    } else if (argv[i][0] != '-') {
-      break;
+      opts->verbose = true;
     } else {
-      opts.help = true;
+      opts->help = true;
       logError("Unknown option: %s\n", argv[i]);
     }
   }
 
   *pargc -= i;
   *pargv += i;
+  return st;
+}
 
+static inline PuglTestOptions
+puglParseTestOptions(int* pargc, char*** pargv)
+{
+  PuglTestOptions opts = puglDefaultTestOptions();
+  puglParseMoreTestOptions(&opts, pargc, pargv);
   return opts;
 }
 
