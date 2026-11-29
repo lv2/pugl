@@ -24,9 +24,6 @@
 #define PUGL_NO_INCLUDE_GL_H
 
 // Include shader string headers generated from the source files
-#include "shaders_header_300_es_glsl.h"
-#include "shaders_header_330_glsl.h"
-#include "shaders_header_420_glsl.h"
 #include "shaders_rect_frag.h"
 #include "shaders_rect_vert.h"
 
@@ -314,35 +311,13 @@ setupGl(PuglTestApp* app)
 {
   // Load GL and determine which shader header to use
   const char* headerSource = NULL;
-  if (app->opts.glApi == PUGL_OPENGL_API) {
-    if (!gladLoadGLLoader((GLADloadproc)&puglGetProcAddress)) {
-      logError("Failed to load OpenGL\n");
-      return PUGL_FAILURE;
-    }
-
-    if (app->opts.glMajorVersion == 3 && app->opts.glMinorVersion == 3) {
-      headerSource = (const char*)shaders_header_330_glsl;
-    } else if (app->opts.glMajorVersion == 4 && app->opts.glMinorVersion == 2) {
-      headerSource = (const char*)shaders_header_420_glsl;
-    }
-
-  } else if (app->opts.glApi == PUGL_OPENGL_ES_API) {
-    if (!gladLoadGLES2Loader((GLADloadproc)&puglGetProcAddress)) {
-      logError("Failed to load OpenGL ES\n");
-      return PUGL_FAILURE;
-    }
-
-    if (app->opts.glMajorVersion == 3 && app->opts.glMinorVersion == 0) {
-      headerSource = (const char*)shaders_header_300_es_glsl;
-    }
-
-  } else {
-    logError("Unsupported API\n");
-    return PUGL_FAILURE;
-  }
-
-  if (!headerSource) {
-    logError("Unsupported OpenGL version %d.%d\n",
+  if (loadOpenGL((GLADloadproc)&puglGetProcAddress,
+                 app->opts.glApi == PUGL_OPENGL_ES_API,
+                 app->opts.glMajorVersion,
+                 app->opts.glMinorVersion,
+                 &headerSource)) {
+    logError("Failed to load OpenGL%s %d.%d\n",
+             app->opts.glApi == PUGL_OPENGL_ES_API ? " ES" : "",
              app->opts.glMajorVersion,
              app->opts.glMinorVersion);
     return PUGL_FAILURE;

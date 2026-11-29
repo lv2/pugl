@@ -4,8 +4,13 @@
 #ifndef EXAMPLES_SHADER_UTILS_H
 #define EXAMPLES_SHADER_UTILS_H
 
+#include "shaders_header_300_es_glsl.h"
+#include "shaders_header_330_glsl.h"
+#include "shaders_header_420_glsl.h"
+
 #include "glad/glad.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +20,43 @@ typedef struct {
   GLuint fragmentShader;
   GLuint program;
 } Program;
+
+static int
+loadOpenGL(GLADloadproc       getProcAddress,
+           const bool         es,
+           const int          majorVersion,
+           const int          minorVersion,
+           const char** const headerSource)
+{
+  const char* header = NULL;
+  if (!es) {
+    if (!gladLoadGLLoader(getProcAddress)) {
+      return -1;
+    }
+
+    if (majorVersion == 3 && minorVersion >= 3) {
+      header = (const char*)shaders_header_330_glsl;
+    } else if (majorVersion == 4 && minorVersion >= 2) {
+      header = (const char*)shaders_header_420_glsl;
+    }
+
+  } else {
+    if (!gladLoadGLES2Loader(getProcAddress)) {
+      return -1;
+    }
+
+    if (majorVersion == 3 && minorVersion >= 0) {
+      header = (const char*)shaders_header_300_es_glsl;
+    }
+  }
+
+  if (headerSource) {
+    *headerSource = header;
+    return !header;
+  }
+
+  return 0;
+}
 
 static GLuint
 compileShader(const char* header, const char* source, const GLenum type)
