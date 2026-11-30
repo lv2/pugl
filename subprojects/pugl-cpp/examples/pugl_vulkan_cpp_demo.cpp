@@ -129,7 +129,7 @@ struct RenderPass {
 };
 
 /// Uniform buffer for constant data used in shaders
-struct UniformBufferObject {
+struct Uniforms {
   mat4 projection;
 };
 
@@ -821,7 +821,7 @@ RectPipeline::init(const sk::VulkanApi&  vk,
   }
 
   const VkDescriptorBufferInfo bufferInfo{
-    rectData.uniformBuffer.buffer, 0, sizeof(UniformBufferObject)};
+    rectData.uniformBuffer.buffer, 0, sizeof(Uniforms)};
 
   const std::array<VkWriteDescriptorSet, 1> descriptorWrites{
     {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
@@ -1015,14 +1015,14 @@ RectData::init(const sk::VulkanApi&  vk,
          gpu.device, descriptorSetLayoutInfo, descriptorSetLayout)) ||
       (r = uniformBuffer.init(vk,
                               gpu,
-                              sizeof(UniformBufferObject),
+                              sizeof(Uniforms),
                               VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
                               VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
                                 VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)) ||
       (r = vk.mapMemory(gpu.device,
                         uniformBuffer.deviceMemory,
                         0,
-                        sizeof(UniformBufferObject),
+                        sizeof(Uniforms),
                         {},
                         uniformData))) {
     return r;
@@ -1703,7 +1703,7 @@ View::onEvent(const pugl::BlankEvent&)
          sizeof(Rect) * _app.rects.size());
 
   // Update uniform buffer
-  UniformBufferObject ubo = {{}};
+  Uniforms ubo = {{}};
   mat4Ortho(ubo.projection,
             0.0f,
             static_cast<float>(_app.renderer.swapchain.extent.width),

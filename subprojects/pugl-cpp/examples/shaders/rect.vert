@@ -1,4 +1,4 @@
-// Copyright 2019-2020 David Robillard <d@drobilla.net>
+// Copyright 2019-2026 David Robillard <d@drobilla.net>
 // SPDX-License-Identifier: ISC
 
 /* The vertex shader is trivial, but forwards scaled UV coordinates (in pixels)
@@ -8,7 +8,7 @@
 
 precision mediump float;
 
-layout(std140, binding = 0) uniform UniformBufferObject
+layout(std140, binding = 0) uniform RectBlock
 {
   mat4 projection;
 }

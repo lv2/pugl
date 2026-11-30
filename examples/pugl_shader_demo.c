@@ -338,7 +338,7 @@ setupGl(PuglTestApp* app)
 
   // Get location of rectangle shader uniform block
   const GLuint globalsIndex =
-    glGetUniformBlockIndex(app->drawRect.program, "UniformBufferObject");
+    glGetUniformBlockIndex(app->drawRect.program, "RectBlock");
 
   // Generate/bind a uniform buffer for setting rectangle properties
   GLuint uboHandle = 0;
