@@ -146,6 +146,7 @@ renderCube(const CubeRenderer* const renderer,
   struct {
     mat4 projection;
     int  wireframe;
+    char pad[12]; // Pad to 16 bytes
   } ubo;
 
   const float aspect = (float)viewWidth / (float)viewHeight;
