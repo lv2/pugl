@@ -41,6 +41,7 @@ typedef struct {
 
 static const uint8_t   borderWidth    = 64U;
 static const uintptr_t reverseTimerId = 1U;
+static const uintptr_t demandTimerId  = 2U;
 
 static const Cube initialModel = {{0.0f, 0.0f, 10.0f}, 1.0f, 30.0f, -30.0f};
 
@@ -208,6 +209,11 @@ onParentEvent(PuglView* view, const PuglEvent* event)
   case PUGL_POINTER_OUT:
     app->parentEntered = false;
     break;
+  case PUGL_TIMER:
+    puglSetViewStyle(app->parent,
+                     puglGetViewStyle(app->parent) | PUGL_VIEW_STYLE_DEMANDING);
+    puglStopTimer(app->parent, demandTimerId);
+    break;
   case PUGL_CLOSE:
     app->quit = 1;
     break;
@@ -219,7 +225,7 @@ onParentEvent(PuglView* view, const PuglEvent* event)
 }
 
 static PuglStatus
-onEvent(PuglView* view, const PuglEvent* event)
+onChildEvent(PuglView* view, const PuglEvent* event)
 {
   PuglTestApp* app = (PuglTestApp*)puglGetHandle(view);
 
@@ -345,7 +351,7 @@ main(int argc, char** argv)
   puglSetBackend(app.child, puglGlBackend());
   puglSetViewHint(app.child, PUGL_IGNORE_KEY_REPEAT, opts.ignoreKeyRepeat);
   puglSetHandle(app.child, &app);
-  puglSetEventFunc(app.child, onEvent);
+  puglSetEventFunc(app.child, onChildEvent);
 
   if ((st = puglRealize(app.child))) {
     return logError("Failed to realize child (%s)\n", puglStrerror(st));
@@ -354,22 +360,14 @@ main(int argc, char** argv)
   puglShow(app.parent, PUGL_SHOW_RAISE);
   puglShow(app.child, PUGL_SHOW_RAISE);
 
+  puglStartTimer(app.parent, demandTimerId, 5.0);
   puglStartTimer(app.child, reverseTimerId, 3.6);
 
-  PuglFpsPrinter fpsPrinter         = {puglGetTime(app.world), 0U};
-  unsigned       framesDrawn        = 0;
-  bool           requestedAttention = false;
+  PuglFpsPrinter fpsPrinter  = {puglGetTime(app.world), 0U};
+  unsigned       framesDrawn = 0;
   while (!app.quit) {
-    const double thisTime = puglGetTime(app.world);
-
     puglUpdate(app.world, app.continuous ? 0.0 : -1.0);
     ++framesDrawn;
-
-    if (!requestedAttention && thisTime > 5.0) {
-      puglSetViewStyle(
-        app.parent, puglGetViewStyle(app.parent) | PUGL_VIEW_STYLE_DEMANDING);
-      requestedAttention = true;
-    }
 
     if (app.continuous) {
       puglPrintFps(puglGetTime(app.world), &fpsPrinter, &framesDrawn);
