@@ -14,9 +14,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-static const uint8_t   borderWidth    = 64U;
-static const uintptr_t reverseTimerId = 1U;
-
 typedef struct {
   PuglWorld* world;
   PuglView*  parent;
@@ -32,6 +29,9 @@ typedef struct {
   bool       verbose;
   bool       reversing;
 } PuglTestApp;
+
+static const uint8_t   borderWidth    = 64U;
+static const uintptr_t reverseTimerId = 1U;
 
 // clang-format off
 
