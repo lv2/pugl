@@ -1,8 +1,8 @@
-# Copyright 2021-2022 David Robillard <d@drobilla.net>
+# Copyright 2021-2026 David Robillard <d@drobilla.net>
 # SPDX-License-Identifier: 0BSD OR ISC
 
 config = configuration_data()
-config.set('NAME', 'pugl_embed_demo')
+config.set('NAME', 'pugl_embed_gl_demo')
 
 info_plist = configure_file(
   configuration: config,
