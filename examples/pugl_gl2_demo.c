@@ -45,9 +45,9 @@ renderCube(const Cube* const cube,
   glLoadIdentity();
   glViewport(0, 0, viewWidth, viewHeight);
 
-  float projection[16];
+  mat4 projection;
   perspective(projection, 1.8f, aspect, 1.0f, 100.0f);
-  glLoadMatrixf(projection);
+  glLoadMatrixf((const float*)projection);
 
   glMatrixMode(GL_MODELVIEW);
   glLoadIdentity();

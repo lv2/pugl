@@ -66,7 +66,7 @@ mat4Ortho(mat4        m,
 
 /// Calculate a projection matrix for a given perspective
 static inline void
-perspective(float* m, float fov, float aspect, float zNear, float zFar)
+perspective(mat4 m, float fov, float aspect, float zNear, float zFar)
 {
   const float h     = tanf(fov);
   const float w     = h / aspect;
@@ -75,10 +75,10 @@ perspective(float* m, float fov, float aspect, float zNear, float zFar)
   const float qn    = 2 * zFar * zNear / depth;
 
   // clang-format off
-  m[0]  = w;  m[1]  = 0;  m[2]  = 0;   m[3]  = 0;
-  m[4]  = 0;  m[5]  = h;  m[6]  = 0;   m[7]  = 0;
-  m[8]  = 0;  m[9]  = 0;  m[10] = q;   m[11] = -1;
-  m[12] = 0;  m[13] = 0;  m[14] = qn;  m[15] = 0;
+  m[0][0] = w; m[0][1] = 0; m[0][2] = 0;  m[0][3] = 0;
+  m[1][0] = 0; m[1][1] = h; m[1][2] = 0;  m[1][3] = 0;
+  m[2][0] = 0; m[2][1] = 0; m[2][2] = q;  m[2][3] = -1;
+  m[3][0] = 0; m[3][1] = 0; m[3][2] = qn; m[3][3] = 0;
   // clang-format on
 }
 

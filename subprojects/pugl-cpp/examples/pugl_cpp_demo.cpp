@@ -116,9 +116,9 @@ CubeView::onEvent(const pugl::ExposeEvent&) noexcept
   glLoadIdentity();
   glViewport(0, 0, currentSize.width, currentSize.height);
 
-  float projection[16];
+  mat4 projection;
   perspective(projection, 1.8f, aspect, 1.0f, 100.0f);
-  glLoadMatrixf(projection);
+  glLoadMatrixf((const float*)projection);
 
   glMatrixMode(GL_MODELVIEW);
   glLoadIdentity();
