@@ -1,8 +1,7 @@
-// Copyright 2012-2020 David Robillard <d@drobilla.net>
+// Copyright 2012-2026 David Robillard <d@drobilla.net>
 // SPDX-License-Identifier: ISC
 
 #include <puglutil/demo_utils.h>
-#include <puglutil/mat.h>
 #include <puglutil/test_utils.h>
 
 #include <pugl/gl.h>
@@ -13,10 +12,10 @@
 
 namespace {
 
-class CubeView : public pugl::View
+class DemoView : public pugl::View
 {
 public:
-  explicit CubeView(pugl::World& world)
+  explicit DemoView(pugl::World& world)
     : pugl::View{world}
   {
     setEventHandler(*this);
@@ -36,14 +35,11 @@ public:
   bool quit() const { return _quit; }
 
 private:
-  double _xAngle{0.0};
-  double _yAngle{0.0};
-  double _lastDrawTime{0.0};
-  bool   _quit{false};
+  bool _quit{false};
 };
 
 pugl::Status
-CubeView::onEvent(const pugl::UpdateEvent&) noexcept
+DemoView::onEvent(const pugl::UpdateEvent&) noexcept
 {
   // Normally, we would obscure the view (or set the continuous hint)
   // return obscure();
@@ -55,95 +51,24 @@ CubeView::onEvent(const pugl::UpdateEvent&) noexcept
 }
 
 pugl::Status
-CubeView::onEvent(const pugl::ExposeEvent&) noexcept
+DemoView::onEvent(const pugl::ExposeEvent&) noexcept
 {
-  static const float cubeStripVertices[] = {
-    -1.0f, +1.0f, +1.0f, // Front top left
-    +1.0f, +1.0f, +1.0f, // Front top right
-    -1.0f, -1.0f, +1.0f, // Front bottom left
-    +1.0f, -1.0f, +1.0f, // Front bottom right
-    +1.0f, -1.0f, -1.0f, // Back bottom right
-    +1.0f, +1.0f, +1.0f, // Front top right
-    +1.0f, +1.0f, -1.0f, // Back top right
-    -1.0f, +1.0f, +1.0f, // Front top left
-    -1.0f, +1.0f, -1.0f, // Back top left
-    -1.0f, -1.0f, +1.0f, // Front bottom left
-    -1.0f, -1.0f, -1.0f, // Back bottom left
-    +1.0f, -1.0f, -1.0f, // Back bottom right
-    -1.0f, +1.0f, -1.0f, // Back top left
-    +1.0f, +1.0f, -1.0f, // Back top right
-  };
+  const auto now  = static_cast<float>(world().time());
+  const auto size = this->size(pugl::SizeHint::currentSize);
 
-  static const float cubeStripColorVertices[] = {
-    0.25f, 0.75f, 0.75f, // Front top left
-    0.75f, 0.75f, 0.75f, // Front top right
-    0.25f, 0.25f, 0.75f, // Front bottom left
-    0.75f, 0.25f, 0.75f, // Front bottom right
-    0.75f, 0.25f, 0.25f, // Back bottom right
-    0.75f, 0.75f, 0.75f, // Front top right
-    0.75f, 0.75f, 0.25f, // Back top right
-    0.25f, 0.75f, 0.75f, // Front top left
-    0.25f, 0.75f, 0.25f, // Back top left
-    0.25f, 0.25f, 0.75f, // Front bottom left
-    0.25f, 0.25f, 0.25f, // Back bottom left
-    0.75f, 0.25f, 0.25f, // Back bottom right
-    0.25f, 0.75f, 0.25f, // Back top left
-    0.75f, 0.75f, 0.25f, // Back top right
-  };
+  glViewport(0, 0, size.width, size.height);
 
-  static const float distance = 8.0f;
-
-  const double thisTime = world().time();
-  const double dTime    = thisTime - _lastDrawTime;
-  const double dAngle   = dTime * 100.0;
-
-  _xAngle = fmod(_xAngle + dAngle, 360.0);
-  _yAngle = fmod(_yAngle + dAngle, 360.0);
-
-  const auto currentSize = this->size(pugl::SizeHint::currentSize);
-
-  const auto aspect = (static_cast<float>(currentSize.width) /
-                       static_cast<float>(currentSize.height));
-
-  glEnable(GL_CULL_FACE);
-  glCullFace(GL_BACK);
-  glFrontFace(GL_CW);
-
-  glEnable(GL_DEPTH_TEST);
-  glDepthFunc(GL_LESS);
-
-  glMatrixMode(GL_PROJECTION);
-  glLoadIdentity();
-  glViewport(0, 0, currentSize.width, currentSize.height);
-
-  mat4 projection;
-  perspective(projection, 1.8f, aspect, 1.0f, 100.0f);
-  glLoadMatrixf((const float*)projection);
-
-  glMatrixMode(GL_MODELVIEW);
-  glLoadIdentity();
-  glTranslatef(0.0f, 0.0f, distance * -1.0f);
-  glRotatef(static_cast<float>(_xAngle), 0.0f, 1.0f, 0.0f);
-  glRotatef(static_cast<float>(_yAngle), 1.0f, 0.0f, 0.0f);
-
-  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-  glEnableClientState(GL_VERTEX_ARRAY);
-  glEnableClientState(GL_COLOR_ARRAY);
-  glVertexPointer(3, GL_FLOAT, 0, cubeStripVertices);
-  glColorPointer(3, GL_FLOAT, 0, cubeStripColorVertices);
-  glDrawArrays(GL_TRIANGLE_STRIP, 0, 14);
-  glDisableClientState(GL_COLOR_ARRAY);
-  glDisableClientState(GL_VERTEX_ARRAY);
-
-  _lastDrawTime = thisTime;
+  glClearColor((sinf(now) + 1.0f),
+               (sinf(now + 1.0f) + 1.0f),
+               (sinf(now + 2.0f) + 1.0f),
+               1.0f);
+  glClear(GL_COLOR_BUFFER_BIT);
 
   return pugl::Status::success;
 }
 
 pugl::Status
-CubeView::onEvent(const pugl::KeyPressEvent& event) noexcept
+DemoView::onEvent(const pugl::KeyPressEvent& event) noexcept
 {
   if (event.key == 0x1BU || event.key == 'q') {
     _quit = true;
@@ -153,7 +78,7 @@ CubeView::onEvent(const pugl::KeyPressEvent& event) noexcept
 }
 
 pugl::Status
-CubeView::onEvent(const pugl::CloseEvent&) noexcept
+DemoView::onEvent(const pugl::CloseEvent&) noexcept
 {
   _quit = true;
 
@@ -172,7 +97,7 @@ main(int argc, char** argv)
   }
 
   pugl::World    world{pugl::WorldType::program};
-  CubeView       view{world};
+  DemoView       view{world};
   PuglFpsPrinter fpsPrinter{};
 
   world.setString(pugl::StringHint::className, "PuglCppDemo");
