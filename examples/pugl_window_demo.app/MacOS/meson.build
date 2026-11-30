@@ -3,9 +3,9 @@
 
 executable(
   'pugl_window_demo',
-  ['../../pugl_window_demo.c'],
+  ['../../pugl_window_demo.c'] + modern_gl_sources + shader_headers,
   c_args: example_defines + example_c_args + opengl_args,
-  dependencies: [pugl_dep, pugl_gl_dep, puglutil_dep],
+  dependencies: [dl_dep, pugl_dep, pugl_gl_dep, puglutil_dep],
   implicit_include_directories: false,
   include_directories: gl_include_directories,
 )

@@ -434,9 +434,8 @@ main(int argc, char** argv)
   PuglStatus  st  = PUGL_SUCCESS;
   PuglTestApp app = {0};
 
-  app.programPath         = argv[0];
-  app.opts.glMajorVersion = 3;
-  app.opts.glMinorVersion = 3;
+  app.programPath = argv[0];
+  app.opts        = puglDefaultTestOptions();
 
   app.tracer =
     traje_tracer_new("pugl_shader_demo", "main", "pugl_shader_demo.json", 128);

@@ -4,7 +4,11 @@
 // A demonstration of using clipboards for copy/paste and drag and drop
 
 #include "cube.h"
-#include "cube_view.h"
+#include "cube_renderer.h"
+#include "shader_program.h"
+#include "shader_utils.h"
+
+#include "glad/glad.h"
 
 #include <puglutil/test_utils.h>
 
@@ -19,25 +23,74 @@
 #include <string.h>
 
 typedef struct {
-  PuglView* view;
-  Cube      model;
-  double    lastMouseX;
-  double    lastMouseY;
-  double    lastDrawTime;
-  bool      entered;
+  PuglView*     view;
+  Cube          model;
+  ShaderProgram drawCube;
+  CubeRenderer  renderer;
+  double        lastMouseX;
+  double        lastMouseY;
+  double        lastDrawTime;
+  bool          entered;
 } CubeView;
 
 typedef struct {
-  PuglWorld* world;
-  CubeView   cube;
-  int        quit;
-  bool       continuous;
-  bool       verbose;
+  PuglTestOptions opts;
+  PuglWorld*      world;
+  CubeView        cube;
+  int             quit;
+  bool            continuous;
+  bool            verbose;
 } PuglTestApp;
 
-static void
-onDisplay(PuglView* view)
+static const Cube initialModel = {{0.0f, 0.0f, 10.0f}, 1.0f, 30.0f, -30.0f};
+
+static PuglStatus
+setupGl(PuglView* const view)
 {
+  PuglWorld*                   world = puglGetWorld(view);
+  PuglTestApp*                 app   = (PuglTestApp*)puglGetWorldHandle(world);
+  const PuglTestOptions* const opts  = &app->opts;
+  CubeView* const              cube  = (CubeView*)puglGetHandle(view);
+
+  // Load GL and determine which shader header to use
+  const char* headerSource = NULL;
+  if (loadOpenGL((GLADloadproc)&puglGetProcAddress,
+                 opts->glApi == PUGL_OPENGL_ES_API,
+                 opts->glMajorVersion,
+                 opts->glMinorVersion,
+                 &headerSource)) {
+    logError("Failed to load OpenGL%s %d.%d\n",
+             opts->glApi == PUGL_OPENGL_ES_API ? " ES" : "",
+             opts->glMajorVersion,
+             opts->glMinorVersion);
+    return PUGL_FAILURE;
+  }
+
+  // Load cube renderer shader program
+  cube->drawCube = loadCubeProgram(headerSource);
+  if (!cube->drawCube.program) {
+    logError("Failed to compile shader program\n");
+    return PUGL_FAILURE;
+  }
+
+  setupCubeRenderer(&cube->renderer, cube->drawCube.program, 1, &cube->model);
+  return PUGL_SUCCESS;
+}
+
+static void
+teardownGl(PuglView* const view)
+{
+  PuglWorld*   world = puglGetWorld(view);
+  PuglTestApp* app   = (PuglTestApp*)puglGetWorldHandle(world);
+  teardownCubeRenderer(&app->cube.renderer);
+  deleteProgram(app->cube.drawCube);
+}
+
+static void
+onExpose(PuglView* view)
+{
+  static const float pi = 3.14159265f;
+
   PuglWorld*   world = puglGetWorld(view);
   PuglTestApp* app   = (PuglTestApp*)puglGetWorldHandle(world);
   CubeView*    cube  = (CubeView*)puglGetHandle(view);
@@ -46,8 +99,8 @@ onDisplay(PuglView* view)
   if (app->continuous) {
     const float dTime = (float)(thisTime - cube->lastDrawTime);
 
-    cube->model.xAngle = fmodf(cube->model.xAngle + (dTime * 100.0f), 360.0f);
-    cube->model.yAngle = fmodf(cube->model.yAngle + (dTime * 100.0f), 360.0f);
+    cube->model.xAngle = fmodf(cube->model.xAngle + (dTime * 1.75f), 2.0f * pi);
+    cube->model.yAngle = fmodf(cube->model.yAngle + (dTime * 1.75f), 2.0f * pi);
   }
 
   const float bg = cube->entered ? 0.1f : 0.0f;
@@ -55,7 +108,12 @@ onDisplay(PuglView* view)
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
   const PuglArea size = puglGetSizeHint(view, PUGL_CURRENT_SIZE);
-  displayCube(&cube->model, size.width, size.height, !puglHasFocus(view));
+  renderCube(&cube->renderer,
+             1,
+             &cube->model,
+             size.width,
+             size.height,
+             !puglHasFocus(view));
 
   cube->lastDrawTime = thisTime;
 }
@@ -149,8 +207,14 @@ onEvent(PuglView* view, const PuglEvent* event)
   printEvent(event, "Event: ", app->verbose);
 
   switch (event->type) {
+  case PUGL_REALIZE:
+    setupGl(view);
+    break;
+  case PUGL_UNREALIZE:
+    teardownGl(view);
+    break;
   case PUGL_EXPOSE:
-    onDisplay(view);
+    onExpose(view);
     break;
   case PUGL_CLOSE:
     app->quit = 1;
@@ -159,28 +223,16 @@ onEvent(PuglView* view, const PuglEvent* event)
     onKeyPress(view, &event->key);
     break;
   case PUGL_MOTION:
-#if defined(__GNUC__) && (__GNUC__ >= 5)
-#  pragma GCC diagnostic push
-#  pragma GCC diagnostic ignored "-Wfloat-conversion"
-#  pragma GCC diagnostic ignored "-Wstrict-overflow"
-#endif
-    if (isnan(cube->lastMouseX)) {
-      cube->lastMouseX = event->motion.x;
-    }
-    if (isnan(cube->lastMouseY)) {
-      cube->lastMouseY = event->motion.y;
-    }
-#if defined(__GNUC__) && (__GNUC__ >= 5)
-#  pragma GCC diagnostic pop
-#endif
-    cube->model.xAngle -= (float)(event->motion.x - cube->lastMouseX) / 2.0f;
-    cube->model.yAngle += (float)(event->motion.y - cube->lastMouseY) / 2.0f;
+    cube->model.xAngle -= (float)(event->motion.x - cube->lastMouseX) * 0.01f;
+    cube->model.yAngle += (float)(event->motion.y - cube->lastMouseY) * 0.01f;
     cube->lastMouseX = event->motion.x;
     cube->lastMouseY = event->motion.y;
     redisplayView(app, view);
     break;
   case PUGL_POINTER_IN:
-    cube->entered = true;
+    cube->lastMouseX = event->crossing.x;
+    cube->lastMouseY = event->crossing.y;
+    cube->entered    = true;
     redisplayView(app, view);
     break;
   case PUGL_POINTER_OUT:
@@ -188,6 +240,10 @@ onEvent(PuglView* view, const PuglEvent* event)
     redisplayView(app, view);
     break;
   case PUGL_FOCUS_IN:
+    cube->lastMouseX = event->crossing.x;
+    cube->lastMouseY = event->crossing.y;
+    redisplayView(app, view);
+    break;
   case PUGL_FOCUS_OUT:
     redisplayView(app, view);
     break;
@@ -216,17 +272,14 @@ main(int argc, char** argv)
 
   PuglTestApp app = {0};
 
-  app.world             = puglNewWorld(PUGL_PROGRAM, 0);
-  app.cube.view         = puglNewView(app.world);
-  app.cube.model.pos[0] = 0.0f;
-  app.cube.model.pos[1] = 0.0f;
-  app.cube.model.pos[2] = 10.0f;
-  app.cube.model.xAngle = 30.0f;
-  app.cube.model.yAngle = -30.0f;
-  app.cube.lastMouseX   = (double)NAN;
-  app.cube.lastMouseY   = (double)NAN;
-  app.verbose           = opts.verbose;
-  app.continuous        = opts.continuous;
+  app.opts            = opts;
+  app.world           = puglNewWorld(PUGL_PROGRAM, 0);
+  app.cube.view       = puglNewView(app.world);
+  app.cube.model      = initialModel;
+  app.cube.lastMouseX = (double)NAN;
+  app.cube.lastMouseY = (double)NAN;
+  app.verbose         = opts.verbose;
+  app.continuous      = opts.continuous;
 
   PuglStatus      st   = PUGL_SUCCESS;
   PuglView* const view = app.cube.view;
@@ -243,6 +296,9 @@ main(int argc, char** argv)
   puglRegisterDropType(view, "text/uri-list");
   puglRegisterDropType(view, "image/png");
 
+  puglSetViewHint(view, PUGL_CONTEXT_API, opts.glApi);
+  puglSetViewHint(view, PUGL_CONTEXT_VERSION_MAJOR, opts.glMajorVersion);
+  puglSetViewHint(view, PUGL_CONTEXT_VERSION_MINOR, opts.glMinorVersion);
   puglSetViewHint(view, PUGL_CONTEXT_DEBUG, opts.errorChecking);
   puglSetViewHint(view, PUGL_RESIZABLE, opts.resizable);
   puglSetViewHint(view, PUGL_CONTINUOUS, opts.continuous);

@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: ISC
 
 #include "cube.h"
-#include "cube_view.h"
+#include "cube_renderer.h"
+#include "shader_program.h"
+#include "shader_utils.h"
+
+#include "glad/glad.h"
 
 #include <puglutil/demo_utils.h>
 #include <puglutil/test_utils.h>
@@ -12,48 +16,95 @@
 
 #include <math.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 typedef struct {
-  PuglWorld* world;
-  PuglView*  parent;
-  PuglView*  child;
-  Cube       model;
-  double     lastMouseX;
-  double     lastMouseY;
-  double     lastDrawTime;
-  float      dist;
-  int        quit;
-  bool       continuous;
-  bool       mouseEntered;
-  bool       verbose;
-  bool       reversing;
+  PuglTestOptions opts;
+  PuglWorld*      world;
+  PuglView*       parent;
+  PuglView*       child;
+  Cube            model;
+  ShaderProgram   drawCube;
+  CubeRenderer    renderer;
+  double          lastMouseX;
+  double          lastMouseY;
+  double          lastDrawTime;
+  float           dist;
+  int             quit;
+  bool            continuous;
+  bool            parentEntered;
+  bool            childEntered;
+  bool            verbose;
+  bool            reversing;
 } PuglTestApp;
 
 static const uint8_t   borderWidth    = 64U;
 static const uintptr_t reverseTimerId = 1U;
 
-// clang-format off
+static const Cube initialModel = {{0.0f, 0.0f, 10.0f}, 1.0f, 30.0f, -30.0f};
 
-static const float backgroundVertices[] = {
-  -1.0f,  1.0f,  -1.0f, // Top left
-   1.0f,  1.0f,  -1.0f, // Top right
-  -1.0f, -1.0f,  -1.0f, // Bottom left
-   1.0f, -1.0f,  -1.0f, // Bottom right
-};
+static PuglStatus
+setupGl(PuglView* const view)
+{
+  PuglTestApp* const           app  = (PuglTestApp*)puglGetHandle(view);
+  const PuglTestOptions* const opts = &app->opts;
 
-static const float backgroundColorVertices[] = {
-  0.25f, 0.25f, 0.25f, // Top left
-  0.25f, 0.50f, 0.25f, // Top right
-  0.25f, 0.50f, 0.25f, // Bottom left
-  0.25f, 0.75f, 0.5f,  // Bottom right
-};
+  // Load GL and determine which shader header to use
+  const char* headerSource = NULL;
+  if (loadOpenGL((GLADloadproc)&puglGetProcAddress,
+                 opts->glApi == PUGL_OPENGL_ES_API,
+                 opts->glMajorVersion,
+                 opts->glMinorVersion,
+                 &headerSource)) {
+    logError("Failed to load OpenGL%s %d.%d\n",
+             opts->glApi == PUGL_OPENGL_ES_API ? " ES" : "",
+             opts->glMajorVersion,
+             opts->glMinorVersion);
+    return PUGL_FAILURE;
+  }
 
-// clang-format on
+  // Load cube renderer shader program
+  app->drawCube = loadCubeProgram(headerSource);
+  if (!app->drawCube.program) {
+    logError("Failed to compile shader program\n");
+    return PUGL_FAILURE;
+  }
+
+  setupCubeRenderer(&app->renderer, app->drawCube.program, 1, &app->model);
+  return PUGL_SUCCESS;
+}
 
 static void
-onExpose(PuglView* view)
+teardownGl(PuglView* const view)
 {
+  PuglTestApp* const app = (PuglTestApp*)puglGetHandle(view);
+  teardownCubeRenderer(&app->renderer);
+  deleteProgram(app->drawCube);
+}
+
+static void
+setClearColor(PuglView* const view, const bool entered)
+{
+  float rgba[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+  if (puglHasFocus(view)) {
+    rgba[1] = 0.5f;
+  }
+
+  if (entered) {
+    for (unsigned i = 0U; i < 4; ++i) {
+      rgba[i] += 0.15f;
+    }
+  }
+
+  glClearColor(rgba[0], rgba[1], rgba[2], rgba[3]);
+}
+
+static void
+onChildExpose(PuglView* view)
+{
+  static const float pi = 3.14159265f;
+
   PuglTestApp* const app  = (PuglTestApp*)puglGetHandle(view);
   const PuglArea     size = puglGetSizeHint(view, PUGL_CURRENT_SIZE);
 
@@ -62,15 +113,19 @@ onExpose(PuglView* view)
     const float dTime =
       (float)(thisTime - app->lastDrawTime) * (app->reversing ? -1.0f : 1.0f);
 
-    app->model.xAngle = fmodf(app->model.xAngle + (dTime * 100.0f), 360.0f);
-    app->model.yAngle = fmodf(app->model.yAngle + (dTime * 100.0f), 360.0f);
+    app->model.xAngle = fmodf(app->model.xAngle + (dTime * 1.75f), 2.0f * pi);
+    app->model.yAngle = fmodf(app->model.yAngle + (dTime * 1.75f), 2.0f * pi);
   }
 
-  const float bg = app->mouseEntered ? 0.1f : 0.0f;
-  glClearColor(bg, bg, bg, 1.0f);
+  setClearColor(view, app->childEntered);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-  displayCube(&app->model, size.width, size.height, !puglHasFocus(view));
+  renderCube(&app->renderer,
+             1,
+             &app->model,
+             size.width,
+             size.height,
+             !puglHasFocus(view));
 
   app->lastDrawTime = thisTime;
 }
@@ -139,27 +194,19 @@ onParentEvent(PuglView* view, const PuglEvent* event)
                     event->configure.height - (2U * borderWidth));
     break;
   case PUGL_EXPOSE:
-    if (puglHasFocus(app->parent)) {
-      glMatrixMode(GL_MODELVIEW);
-      glLoadIdentity();
-      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-      glEnableClientState(GL_VERTEX_ARRAY);
-      glEnableClientState(GL_COLOR_ARRAY);
-      glVertexPointer(3, GL_FLOAT, 0, backgroundVertices);
-      glColorPointer(3, GL_FLOAT, 0, backgroundColorVertices);
-      glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-      glDisableClientState(GL_COLOR_ARRAY);
-      glDisableClientState(GL_VERTEX_ARRAY);
-    } else {
-      glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    }
+    setClearColor(view, app->parentEntered);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     break;
   case PUGL_KEY_PRESS:
     onKeyPress(view, &event->key);
     break;
   case PUGL_MOTION:
+    break;
+  case PUGL_POINTER_IN:
+    app->parentEntered = true;
+    break;
+  case PUGL_POINTER_OUT:
+    app->parentEntered = false;
     break;
   case PUGL_CLOSE:
     app->quit = 1;
@@ -179,8 +226,14 @@ onEvent(PuglView* view, const PuglEvent* event)
   printEvent(event, "Child:  ", app->verbose);
 
   switch (event->type) {
+  case PUGL_REALIZE:
+    setupGl(view);
+    break;
+  case PUGL_UNREALIZE:
+    teardownGl(view);
+    break;
   case PUGL_EXPOSE:
-    onExpose(view);
+    onChildExpose(view);
     break;
   case PUGL_CLOSE:
     app->quit = 1;
@@ -189,8 +242,8 @@ onEvent(PuglView* view, const PuglEvent* event)
     onKeyPress(view, &event->key);
     break;
   case PUGL_MOTION:
-    app->model.xAngle -= (float)(event->motion.x - app->lastMouseX);
-    app->model.yAngle += (float)(event->motion.y - app->lastMouseY);
+    app->model.xAngle -= (float)(event->motion.x - app->lastMouseX) * 0.01f;
+    app->model.yAngle += (float)(event->motion.y - app->lastMouseY) * 0.01f;
     app->lastMouseX = event->motion.x;
     app->lastMouseY = event->motion.y;
     if (!app->continuous) {
@@ -205,10 +258,12 @@ onEvent(PuglView* view, const PuglEvent* event)
     }
     break;
   case PUGL_POINTER_IN:
-    app->mouseEntered = true;
+    app->lastMouseX   = event->crossing.x;
+    app->lastMouseY   = event->crossing.y;
+    app->childEntered = true;
     break;
   case PUGL_POINTER_OUT:
-    app->mouseEntered = false;
+    app->childEntered = false;
     break;
   case PUGL_TIMER:
     app->reversing = !app->reversing;
@@ -233,13 +288,10 @@ main(int argc, char** argv)
     return 1;
   }
 
-  app.model.pos[0] = 0.0f;
-  app.model.pos[1] = 0.0f;
-  app.model.pos[2] = 10.0f;
-  app.model.xAngle = 30.0f;
-  app.model.yAngle = -30.0f;
-  app.continuous   = opts.continuous;
-  app.verbose      = opts.verbose;
+  app.opts       = opts;
+  app.model      = initialModel;
+  app.continuous = opts.continuous;
+  app.verbose    = opts.verbose;
 
   app.world  = puglNewWorld(PUGL_PROGRAM, 0);
   app.parent = puglNewView(app.world);
@@ -282,6 +334,9 @@ main(int argc, char** argv)
                   512U - (2U * borderWidth),
                   512U - (2U * borderWidth));
 
+  puglSetViewHint(app.child, PUGL_CONTEXT_API, opts.glApi);
+  puglSetViewHint(app.child, PUGL_CONTEXT_VERSION_MAJOR, opts.glMajorVersion);
+  puglSetViewHint(app.child, PUGL_CONTEXT_VERSION_MINOR, opts.glMinorVersion);
   puglSetViewHint(app.child, PUGL_CONTEXT_DEBUG, opts.errorChecking);
   puglSetViewHint(app.child, PUGL_CONTINUOUS, opts.continuous);
   puglSetViewHint(app.child, PUGL_SAMPLES, opts.samples);

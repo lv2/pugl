@@ -4,6 +4,7 @@
 data_dir = get_option('prefix') / get_option('datadir') / 'pugl-0'
 example_defines = ['-DPUGL_DATA_DIR="@0@"'.format(data_dir)]
 gl_include_directories = include_directories(['shaders'])
+modern_gl_sources = files('cube_renderer.c', 'glad/glad.c', 'shader_utils.c')
 
 stub_examples = ['pugl_print_events.c']
 
@@ -109,20 +110,23 @@ else
 
   # Build GL examples
   if opengl_dep.found()
-    modern_gl_sources = ['glad/glad.c', 'shader_utils.c']
     foreach example : gl_examples
-      source = [example]
+      source = [example] + shader_headers
       target = example.split('.')[0]
       c_args = example_defines + example_c_args + opengl_args
+      if cc.get_id() == 'gcc' and warning_level in ['everything', '3']
+        c_args += ['-Wno-pedantic']
+      endif
 
-      dependencies = [m_dep, pugl_dep, pugl_gl_dep, puglutil_dep]
+      dependencies = [dl_dep, m_dep, pugl_dep, pugl_gl_dep, puglutil_dep]
+
+      if target != 'pugl_gl2_demo'
+        source += modern_gl_sources
+      endif
+
       if target == 'pugl_shader_demo'
-        source += modern_gl_sources + shader_headers
-        dependencies += [dl_dep, traje_dep]
+        dependencies += [traje_dep]
         c_args += traje_args
-        if cc.get_id() == 'gcc' and warning_level in ['everything', '3']
-          c_args += ['-Wno-pedantic']
-        endif
       endif
 
       executable(

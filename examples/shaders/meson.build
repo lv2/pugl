@@ -9,6 +9,8 @@ shader_names = [
   ['header_420', 'glsl'],
   ['rect', 'frag'],
   ['rect', 'vert'],
+  ['cube', 'frag'],
+  ['cube', 'vert'],
 ]
 
 shader_headers = []
