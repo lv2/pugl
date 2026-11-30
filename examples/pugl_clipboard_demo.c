@@ -240,8 +240,6 @@ onEvent(PuglView* view, const PuglEvent* event)
     redisplayView(app, view);
     break;
   case PUGL_FOCUS_IN:
-    cube->lastMouseX = event->crossing.x;
-    cube->lastMouseY = event->crossing.y;
     redisplayView(app, view);
     break;
   case PUGL_FOCUS_OUT:
@@ -272,14 +270,12 @@ main(int argc, char** argv)
 
   PuglTestApp app = {0};
 
-  app.opts            = opts;
-  app.world           = puglNewWorld(PUGL_PROGRAM, 0);
-  app.cube.view       = puglNewView(app.world);
-  app.cube.model      = initialModel;
-  app.cube.lastMouseX = (double)NAN;
-  app.cube.lastMouseY = (double)NAN;
-  app.verbose         = opts.verbose;
-  app.continuous      = opts.continuous;
+  app.opts       = opts;
+  app.world      = puglNewWorld(PUGL_PROGRAM, 0);
+  app.cube.view  = puglNewView(app.world);
+  app.cube.model = initialModel;
+  app.verbose    = opts.verbose;
+  app.continuous = opts.continuous;
 
   PuglStatus      st   = PUGL_SUCCESS;
   PuglView* const view = app.cube.view;
