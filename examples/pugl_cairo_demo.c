@@ -181,6 +181,7 @@ static void
 onDamage(PuglTestApp* app, PuglView* view, const PuglDamageEvent* event)
 {
   (void)app;
+
   cairo_t* cr = (cairo_t*)puglGetContext(view);
 
   // Add damaged rectangle to clip region
@@ -215,6 +216,10 @@ onExpose(PuglTestApp* app, PuglView* view, const PuglExposeEvent* event)
 
   // Draw buttons
   for (unsigned i = 0U; i < N_BUTTONS; ++i) {
+    cairo_select_font_face(cr,
+                           "sans-serif",
+                           (cairo_font_slant_t)(i % 3U),
+                           (cairo_font_weight_t)(i % 2U));
     buttonDraw(app, cr, &buttons[i], (double)i * turn_overlap, drawTime);
   }
 
