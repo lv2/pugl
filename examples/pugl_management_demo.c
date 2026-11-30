@@ -11,7 +11,12 @@
 #include <cairo.h>
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
+
+static const uint8_t N_CURSORS     = 10U;
+static const uint8_t N_CURSOR_ROWS = 2U;
+static const uint8_t N_CURSOR_COLS = 5U;
 
 typedef struct {
   PuglView*   view;
@@ -22,6 +27,7 @@ typedef struct {
   PuglWorld*  world;
   LabeledView mainView;
   LabeledView dialogView;
+  bool        cursorIsSet;
   bool        quit;
   bool        verbose;
 } DemoApp;
@@ -32,7 +38,7 @@ onEvent(PuglView* view, const PuglEvent* event);
 static double
 lineOffset(const unsigned number)
 {
-  return (number * 48.0) - 120.0;
+  return (number * 48.0) - 172.0;
 }
 
 static void
@@ -45,6 +51,37 @@ drawLabel(cairo_t* const    cr,
   cairo_text_extents(cr, str, &extents);
   cairo_move_to(cr, cx - (extents.width / 2.0), y);
   cairo_show_text(cr, str);
+}
+
+static void
+drawCursorGrid(cairo_t* const cr,
+               const double   cx,
+               const double   gridTop,
+               const double   cellSize)
+{
+  const double gridWidth  = cellSize * N_CURSOR_COLS;
+  const double gridHeight = cellSize * N_CURSOR_ROWS;
+  const double gridLeft   = cx - (gridWidth / 2.0);
+
+  const double dashes[] = {2.0, 4.0};
+  cairo_set_dash(cr, dashes, 2, 0.0);
+  cairo_set_source_rgba(cr, 0.75, 0.75, 0.75, 1.0);
+  cairo_rectangle(cr, gridLeft, gridTop, gridWidth, gridHeight);
+  cairo_stroke(cr);
+
+  for (int row = 1; row < N_CURSOR_ROWS; ++row) {
+    const double y = gridTop + (row * cellSize);
+    cairo_move_to(cr, gridLeft, y);
+    cairo_line_to(cr, gridLeft + gridWidth, y);
+    cairo_stroke(cr);
+  }
+
+  for (int col = 1; col < N_CURSOR_COLS; ++col) {
+    const double x = gridLeft + (col * cellSize);
+    cairo_move_to(cr, x, gridTop);
+    cairo_line_to(cr, x, gridTop + gridHeight);
+    cairo_stroke(cr);
+  }
 }
 
 static PuglStatus
@@ -111,6 +148,11 @@ onExpose(PuglView* const view, const PuglExposeEvent* const event)
     // Draw keyboard help label
     snprintf(buf, sizeof(buf), "Keys: Space T W H M F A B D Q R");
     drawLabel(cr, buf, cx, cy + lineOffset(4));
+
+    // Draw cursor test area
+    const double cellSize = 64.0 * puglGetScaleFactor(view);
+    const double gridTop  = cy + lineOffset(5) - 16.0;
+    drawCursorGrid(cr, cx, gridTop, cellSize);
   }
 
   return PUGL_SUCCESS;
@@ -194,6 +236,39 @@ onKeyPress(PuglView* view, const PuglKeyEvent* event)
 }
 
 static PuglStatus
+onMotion(PuglView* const view, const double x, const double y)
+{
+  PuglWorld* const world      = puglGetWorld(view);
+  DemoApp* const   app        = (DemoApp*)puglGetWorldHandle(world);
+  const PuglArea   viewSize   = puglGetSizeHint(view, PUGL_CURRENT_SIZE);
+  const PuglCoord  cx         = (PuglCoord)(viewSize.width / 2U);
+  const PuglCoord  cy         = (PuglCoord)(viewSize.height / 2U);
+  const double     cellSize   = 64.0 * puglGetScaleFactor(view);
+  const double     gridTop    = cy + lineOffset(5) - 16.0;
+  const double     gridWidth  = cellSize * N_CURSOR_COLS;
+  const double     gridHeight = cellSize * N_CURSOR_ROWS;
+  const double     gridLeft   = cx - (gridWidth / 2.0);
+
+  if ((x >= gridLeft && x <= gridLeft + gridWidth) &&
+      (y >= gridTop && y <= gridTop + gridHeight)) {
+    const double gx  = x - gridLeft;
+    const double gy  = y - gridTop;
+    const int    row = (int)(gy * N_CURSOR_ROWS / gridHeight);
+    const int    col = (int)(gx * N_CURSOR_COLS / gridWidth);
+
+    app->cursorIsSet = true;
+    return puglSetCursor(
+      view, (PuglCursor)(((row * N_CURSOR_COLS) + col) % N_CURSORS));
+  }
+
+  if (app->cursorIsSet) {
+    puglSetCursor(view, PUGL_CURSOR_ARROW);
+    app->cursorIsSet = false;
+  }
+  return PUGL_SUCCESS;
+}
+
+static PuglStatus
 onEvent(PuglView* view, const PuglEvent* const event)
 {
   PuglWorld* const   world = puglGetWorld(view);
@@ -217,6 +292,8 @@ onEvent(PuglView* view, const PuglEvent* const event)
     return onExpose(view, &event->expose);
   case PUGL_KEY_PRESS:
     return onKeyPress(view, &event->key);
+  case PUGL_MOTION:
+    return onMotion(view, event->motion.x, event->motion.y);
   default:
     break;
   }
@@ -251,7 +328,7 @@ main(int argc, char** argv)
   puglSetEventFunc(app.mainView.view, onEvent);
   puglSetHandle(app.mainView.view, &app.mainView);
   puglSetSizeHint(app.mainView.view, PUGL_DEFAULT_SIZE, 640, 480);
-  puglSetSizeHint(app.mainView.view, PUGL_MIN_SIZE, 480, 320);
+  puglSetSizeHint(app.mainView.view, PUGL_MIN_SIZE, 480, 400);
   puglSetViewHint(app.mainView.view, PUGL_DARK_FRAME, PUGL_TRUE);
   puglSetViewHint(app.mainView.view, PUGL_IGNORE_KEY_REPEAT, true);
   puglSetViewHint(app.mainView.view, PUGL_RESIZABLE, true);

@@ -9,7 +9,6 @@ stub_examples = ['pugl_print_events.c']
 
 gl_examples = [
   'pugl_clipboard_demo.c',
-  'pugl_cursor_demo.c',
   'pugl_embed_demo.c',
   'pugl_gl2_demo.c',
   'pugl_shader_demo.c',
@@ -80,7 +79,6 @@ if host_machine.system() == 'darwin'
 
   if opengl_dep.found()
     subdir('pugl_clipboard_demo.app')
-    subdir('pugl_cursor_demo.app')
     subdir('pugl_embed_demo.app')
     subdir('pugl_shader_demo.app')
     subdir('pugl_window_demo.app')
