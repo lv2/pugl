@@ -27,6 +27,7 @@
 #include "shaders_rect_frag.h"
 #include "shaders_rect_vert.h"
 
+#include "shader_program.h"
 #include "shader_utils.h"
 
 #include "glad/glad.h"
@@ -60,7 +61,7 @@ typedef struct {
   TrajeTracer*    tracer;
   size_t          numRects;
   Rect*           rects;
-  Program         drawRect;
+  ShaderProgram   drawRect;
   GLuint          vao;
   GLuint          vbo;
   GLuint          instanceVbo;

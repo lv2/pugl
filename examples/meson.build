@@ -111,6 +111,7 @@ else
 
   # Build GL examples
   if opengl_dep.found()
+    modern_gl_sources = ['glad/glad.c', 'shader_utils.c']
     foreach example : gl_examples
       source = [example]
       target = example.split('.')[0]
@@ -118,7 +119,7 @@ else
 
       dependencies = [m_dep, pugl_dep, pugl_gl_dep, puglutil_dep]
       if target == 'pugl_shader_demo'
-        source += ['glad/glad.c'] + shader_headers
+        source += modern_gl_sources + shader_headers
         dependencies += [dl_dep, traje_dep]
         c_args += traje_args
         if cc.get_id() == 'gcc' and warning_level in ['everything', '3']
