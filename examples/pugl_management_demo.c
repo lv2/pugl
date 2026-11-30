@@ -71,24 +71,25 @@ onExpose(PuglView* const view, const PuglExposeEvent* const event)
   cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
 
   // Draw position label
-  snprintf(buf, sizeof(buf), "Position: %5d, %5d", pos.x, pos.y);
+  snprintf(buf, sizeof(buf), "Position: %d,%d", pos.x, pos.y);
   drawLabel(cr, buf, cx, cy + lineOffset(0));
 
   // Draw size label
-  snprintf(buf, sizeof(buf), "Size: %5u, %5u", size.width, size.height);
-  drawLabel(cr, buf, cx, cy + lineOffset(1));
-
-  // Draw scale label
   snprintf(buf,
            sizeof(buf),
-           "Scale: %g @ %d Hz",
-           puglGetScaleFactor(view),
-           puglGetViewHint(view, PUGL_REFRESH_RATE));
-  drawLabel(cr, buf, cx, cy + lineOffset(2));
+           "Size: %ux%u * %g",
+           size.width,
+           size.height,
+           puglGetScaleFactor(view));
+  drawLabel(cr, buf, cx, cy + lineOffset(1));
 
   // Draw time label
-  snprintf(buf, sizeof(buf), "Draw time: %g", puglGetTime(world));
-  drawLabel(cr, buf, cx, cy + lineOffset(3));
+  snprintf(buf,
+           sizeof(buf),
+           "Time: %g @ %d Hz",
+           puglGetTime(world),
+           puglGetViewHint(view, PUGL_REFRESH_RATE));
+  drawLabel(cr, buf, cx, cy + lineOffset(2));
 
   // Draw style label
   snprintf(buf,
@@ -104,12 +105,12 @@ onExpose(PuglView* const view, const PuglExposeEvent* const event)
            style & PUGL_VIEW_STYLE_DEMANDING ? " demanding" : "",
            style & PUGL_VIEW_STYLE_RESIZING ? " resizing" : "",
            style & PUGL_VIEW_STYLE_ACTIVE ? " active" : "");
-  drawLabel(cr, buf, cx, cy + lineOffset(4));
+  drawLabel(cr, buf, cx, cy + lineOffset(3));
 
   if (view == app->mainView.view) {
     // Draw keyboard help label
     snprintf(buf, sizeof(buf), "Keys: Space T W H M F A B D Q R");
-    drawLabel(cr, buf, cx, cy + lineOffset(5));
+    drawLabel(cr, buf, cx, cy + lineOffset(4));
   }
 
   return PUGL_SUCCESS;
