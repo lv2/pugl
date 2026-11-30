@@ -35,6 +35,18 @@ lineOffset(const unsigned number)
   return (number * 48.0) - 120.0;
 }
 
+static void
+drawLabel(cairo_t* const    cr,
+          const char* const str,
+          const double      cx,
+          const double      y)
+{
+  cairo_text_extents_t extents = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+  cairo_text_extents(cr, str, &extents);
+  cairo_move_to(cr, cx - (extents.width / 2.0), y);
+  cairo_show_text(cr, str);
+}
+
 static PuglStatus
 onExpose(PuglView* const view, const PuglExposeEvent* const event)
 {
@@ -54,22 +66,17 @@ onExpose(PuglView* const view, const PuglExposeEvent* const event)
   cairo_clip(cr);
 
   // Set up text renering
-  char                 buf[128] = {0};
-  cairo_text_extents_t extents  = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+  char buf[128] = {0};
   cairo_set_font_size(cr, 30.0);
   cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
 
   // Draw position label
   snprintf(buf, sizeof(buf), "Position: %5d, %5d", pos.x, pos.y);
-  cairo_text_extents(cr, buf, &extents);
-  cairo_move_to(cr, cx - (extents.width / 2.0), cy + lineOffset(0));
-  cairo_show_text(cr, buf);
+  drawLabel(cr, buf, cx, cy + lineOffset(0));
 
   // Draw size label
   snprintf(buf, sizeof(buf), "Size: %5u, %5u", size.width, size.height);
-  cairo_text_extents(cr, buf, &extents);
-  cairo_move_to(cr, cx - (extents.width / 2.0), cy + lineOffset(1));
-  cairo_show_text(cr, buf);
+  drawLabel(cr, buf, cx, cy + lineOffset(1));
 
   // Draw scale label
   snprintf(buf,
@@ -77,15 +84,11 @@ onExpose(PuglView* const view, const PuglExposeEvent* const event)
            "Scale: %g @ %d Hz",
            puglGetScaleFactor(view),
            puglGetViewHint(view, PUGL_REFRESH_RATE));
-  cairo_text_extents(cr, buf, &extents);
-  cairo_move_to(cr, cx - (extents.width / 2.0), cy + lineOffset(2));
-  cairo_show_text(cr, buf);
+  drawLabel(cr, buf, cx, cy + lineOffset(2));
 
   // Draw time label
   snprintf(buf, sizeof(buf), "Draw time: %g", puglGetTime(world));
-  cairo_text_extents(cr, buf, &extents);
-  cairo_move_to(cr, cx - (extents.width / 2.0), cy + lineOffset(3));
-  cairo_show_text(cr, buf);
+  drawLabel(cr, buf, cx, cy + lineOffset(3));
 
   // Draw style label
   snprintf(buf,
@@ -101,16 +104,12 @@ onExpose(PuglView* const view, const PuglExposeEvent* const event)
            style & PUGL_VIEW_STYLE_DEMANDING ? " demanding" : "",
            style & PUGL_VIEW_STYLE_RESIZING ? " resizing" : "",
            style & PUGL_VIEW_STYLE_ACTIVE ? " active" : "");
-  cairo_text_extents(cr, buf, &extents);
-  cairo_move_to(cr, cx - (extents.width / 2.0), cy + lineOffset(4));
-  cairo_show_text(cr, buf);
+  drawLabel(cr, buf, cx, cy + lineOffset(4));
 
   if (view == app->mainView.view) {
     // Draw keyboard help label
     snprintf(buf, sizeof(buf), "Keys: Space T W H M F A B D Q R");
-    cairo_text_extents(cr, buf, &extents);
-    cairo_move_to(cr, cx - (extents.width / 2.0), cy + lineOffset(5));
-    cairo_show_text(cr, buf);
+    drawLabel(cr, buf, cx, cy + lineOffset(5));
   }
 
   return PUGL_SUCCESS;
