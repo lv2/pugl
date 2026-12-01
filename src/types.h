@@ -63,12 +63,14 @@ struct PuglViewImpl {
   char*              strings[PUGL_NUM_STRING_HINTS];
   PuglViewStage      stage;
   bool               resizing;
+  bool               closed;
 };
 
 /// Cross-platform world definition
 struct PuglWorldImpl {
   PuglWorldInternals* impl;
   void*               handle;
+  PuglWorldEventFunc  eventFunc;
   double              startTime;
   size_t              numViews;
   PuglView**          views;

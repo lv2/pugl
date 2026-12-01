@@ -3,6 +3,7 @@
 
 // A demonstration of window types, states, and management
 
+#include <puglutil/loop_tracker.h>
 #include <puglutil/test_utils.h>
 
 #include <pugl/cairo.h>
@@ -24,12 +25,13 @@ typedef struct {
 } LabeledView;
 
 typedef struct {
-  PuglWorld*  world;
-  LabeledView mainView;
-  LabeledView dialogView;
-  bool        cursorIsSet;
-  bool        quit;
-  bool        verbose;
+  PuglLoopTracker tracker; // Must be first!
+  PuglWorld*      world;
+  LabeledView     mainView;
+  LabeledView     dialogView;
+  bool            cursorIsSet;
+  bool            quit;
+  bool            verbose;
 } DemoApp;
 
 static PuglStatus
@@ -282,8 +284,6 @@ onEvent(PuglView* view, const PuglEvent* const event)
   case PUGL_CLOSE:
     if (view == app->dialogView.view) {
       puglUnrealize(app->dialogView.view);
-    } else {
-      app->quit = true;
     }
     break;
   case PUGL_CONFIGURE:
@@ -318,6 +318,8 @@ main(int argc, char** argv)
 
   puglSetWorldHandle(app.world, &app);
   puglSetWorldString(app.world, PUGL_CLASS_NAME, "PuglDemoApp");
+  puglTrackerInit(&app.tracker, "pugl_management_demo");
+  puglSetWorldEventFunc(app.world, puglTrackWorldEvent);
 
   app.mainView.view    = puglNewView(app.world);
   app.mainView.label   = "Main: ";
@@ -340,11 +342,10 @@ main(int argc, char** argv)
     return logError("Failed to show view (%s)\n", puglStrerror(st));
   }
 
-  while (!app.quit) {
-    puglUpdate(app.world, -1.0);
-  }
+  st = puglRun(app.world);
 
+  puglTrackerDestroy(&app.tracker);
   puglFreeView(app.mainView.view);
   puglFreeWorld(app.world);
-  return 0;
+  return (int)st;
 }

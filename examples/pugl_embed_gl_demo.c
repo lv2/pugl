@@ -8,7 +8,7 @@
 
 #include "glad/glad.h"
 
-#include <puglutil/demo_utils.h>
+#include <puglutil/loop_tracker.h>
 #include <puglutil/test_utils.h>
 
 #include <pugl/gl.h>
@@ -20,6 +20,7 @@
 #include <stdint.h>
 
 typedef struct {
+  PuglLoopTracker tracker; // Must be first!
   PuglTestOptions opts;
   PuglWorld*      world;
   PuglView*       parent;
@@ -185,7 +186,7 @@ onParentEvent(PuglView* view, const PuglEvent* event)
 {
   PuglTestApp* const app = (PuglTestApp*)puglGetHandle(view);
 
-  printEvent(event, "Parent: ", app->verbose);
+  puglTrackViewEventBegin(view, "Parent: ", event, app->verbose);
 
   switch (event->type) {
   case PUGL_CONFIGURE:
@@ -221,6 +222,7 @@ onParentEvent(PuglView* view, const PuglEvent* event)
     break;
   }
 
+  puglTrackViewEventEnd(view, event);
   return PUGL_SUCCESS;
 }
 
@@ -229,7 +231,7 @@ onChildEvent(PuglView* view, const PuglEvent* event)
 {
   PuglTestApp* app = (PuglTestApp*)puglGetHandle(view);
 
-  printEvent(event, "Child:  ", app->verbose);
+  puglTrackViewEventBegin(view, "Child: ", event, app->opts.verbose);
 
   switch (event->type) {
   case PUGL_REALIZE:
@@ -278,6 +280,7 @@ onChildEvent(PuglView* view, const PuglEvent* event)
     break;
   }
 
+  puglTrackViewEventEnd(view, event);
   return PUGL_SUCCESS;
 }
 
@@ -303,6 +306,7 @@ main(int argc, char** argv)
   app.parent = puglNewView(app.world);
   app.child  = puglNewView(app.world);
 
+  puglSetWorldHandle(app.world, &app);
   puglSetWorldString(app.world, PUGL_CLASS_NAME, "PuglEmbedDemo");
 
   puglSetSizeHint(app.parent, PUGL_DEFAULT_SIZE, 512, 512);
@@ -321,6 +325,9 @@ main(int argc, char** argv)
   puglSetViewHint(app.parent, PUGL_IGNORE_KEY_REPEAT, opts.ignoreKeyRepeat);
   puglSetHandle(app.parent, &app);
   puglSetEventFunc(app.parent, onParentEvent);
+
+  puglTrackerInit(&app.tracker, "pugl_embed_gl_demo");
+  puglSetWorldEventFunc(app.world, puglTrackWorldEvent);
 
   PuglStatus    st      = PUGL_SUCCESS;
   const uint8_t title[] = {
@@ -363,20 +370,11 @@ main(int argc, char** argv)
   puglStartTimer(app.parent, demandTimerId, 5.0);
   puglStartTimer(app.child, reverseTimerId, 3.6);
 
-  PuglFpsPrinter fpsPrinter  = {puglGetTime(app.world), 0U};
-  unsigned       framesDrawn = 0;
-  while (!app.quit) {
-    puglUpdate(app.world, app.continuous ? 0.0 : -1.0);
-    ++framesDrawn;
+  st = puglRun(app.world);
 
-    if (app.continuous) {
-      puglPrintFps(puglGetTime(app.world), &fpsPrinter, &framesDrawn);
-    }
-  }
-
+  puglTrackerDestroy(&app.tracker);
   puglFreeView(app.child);
   puglFreeView(app.parent);
   puglFreeWorld(app.world);
-
-  return 0;
+  return (int)st;
 }

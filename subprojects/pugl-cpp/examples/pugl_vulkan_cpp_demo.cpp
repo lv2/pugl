@@ -16,7 +16,6 @@
 
 #include "sybok.hpp"
 
-#include <puglutil/demo_utils.h>
 #include <puglutil/mat.h>
 #include <puglutil/rect.h>
 #include <puglutil/test_utils.h>
@@ -31,7 +30,6 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
-#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -1823,6 +1821,7 @@ VulkanContext::init(const pugl::VulkanLoader& loader,
   return VK_SUCCESS;
 }
 
+/*
 double
 updateTimeout(const PuglVulkanDemo* const app)
 {
@@ -1842,6 +1841,7 @@ updateTimeout(const PuglVulkanDemo* const app)
   const double nextFrameEnd = app->lastFlushTime + period;
   return fmax(0.0, (nextFrameEnd - app->lastUpdateDur - drawDur) - now);
 }
+*/
 
 int
 run(const char* const      programPath,
@@ -1917,13 +1917,8 @@ run(const char* const      programPath,
                        app.renderer.rectPipeline,
                        app.rectData);
 
-  PuglFpsPrinter fpsPrinter = {app.world.time(), 0U};
   app.view.show(pugl::ShowCommand::passive);
-  while (!app.quit) {
-    const auto scope = app.tracer.begin("loop");
-    app.world.update(updateTimeout(&app));
-    puglPrintFps(app.world.time(), &fpsPrinter, &app.framesDrawn);
-  }
+  app.world.run();
 
   if ((r = app.vulkan.vk.deviceWaitIdle(app.gpu.device))) {
     return logFail("Failed to wait for device idle", sk::string(r));

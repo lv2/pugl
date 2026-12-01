@@ -83,6 +83,12 @@ else
   traje_args = []
 endif
 
+example_deps = [
+  pugl_cpp_dep,
+  puglutil_dep,
+  traje_dep,
+]
+
 subdir('shaders')
 
 if host_machine.system() == 'darwin'
@@ -104,7 +110,7 @@ else
     foreach example : gl_examples
       source = [example]
       target = example.split('.')[0]
-      dependencies = [dl_dep, pugl_cpp_dep, pugl_gl_dep, puglutil_dep]
+      dependencies = example_deps + [dl_dep, pugl_gl_dep]
       defines = []
 
       executable(
@@ -121,7 +127,7 @@ else
     foreach example : vulkan_examples
       source = [example]
       target = example.split('.')[0]
-      dependencies = [dl_dep, pugl_cpp_dep, pugl_vulkan_dep, puglutil_dep, traje_dep]
+      dependencies = example_deps + [dl_dep, pugl_vulkan_dep]
       defines = traje_args
 
       executable(

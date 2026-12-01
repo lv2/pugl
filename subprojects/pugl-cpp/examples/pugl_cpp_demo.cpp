@@ -1,7 +1,6 @@
 // Copyright 2012-2026 David Robillard <d@drobilla.net>
 // SPDX-License-Identifier: ISC
 
-#include <puglutil/demo_utils.h>
 #include <puglutil/test_utils.h>
 
 #include <pugl/gl.h>
@@ -30,12 +29,6 @@ public:
   pugl::Status onEvent(const pugl::UpdateEvent& event) noexcept;
   pugl::Status onEvent(const pugl::ExposeEvent& event) noexcept;
   pugl::Status onEvent(const pugl::KeyPressEvent& event) noexcept;
-  pugl::Status onEvent(const pugl::CloseEvent& event) noexcept;
-
-  bool quit() const { return _quit; }
-
-private:
-  bool _quit{false};
 };
 
 pugl::Status
@@ -71,16 +64,8 @@ pugl::Status
 DemoView::onEvent(const pugl::KeyPressEvent& event) noexcept
 {
   if (event.key == 0x1BU || event.key == 'q') {
-    _quit = true;
+    sendEvent(pugl::CloseEvent{0U});
   }
-
-  return pugl::Status::success;
-}
-
-pugl::Status
-DemoView::onEvent(const pugl::CloseEvent&) noexcept
-{
-  _quit = true;
 
   return pugl::Status::success;
 }
@@ -96,9 +81,8 @@ main(int argc, char** argv)
     return 1;
   }
 
-  pugl::World    world{pugl::WorldType::program};
-  DemoView       view{world};
-  PuglFpsPrinter fpsPrinter{};
+  pugl::World world{pugl::WorldType::program};
+  DemoView    view{world};
 
   world.setString(pugl::StringHint::className, "PuglCppDemo");
 
@@ -117,13 +101,5 @@ main(int argc, char** argv)
   view.realize();
   view.show(pugl::ShowCommand::passive);
 
-  unsigned framesDrawn = 0;
-  while (!view.quit()) {
-    world.update(0.0);
-
-    ++framesDrawn;
-    puglPrintFps(world.time(), &fpsPrinter, &framesDrawn);
-  }
-
-  return 0;
+  return static_cast<int>(world.run());
 }

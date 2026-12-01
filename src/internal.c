@@ -360,6 +360,9 @@ puglDispatchEvent(PuglView* view, const PuglEvent* event)
 
   } else if (event->type) {
     st0 = view->eventFunc(view, event);
+    if (event->type == PUGL_CLOSE) {
+      view->closed = true;
+    }
   }
 
   return st0 ? st0 : st1;

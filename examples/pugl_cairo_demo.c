@@ -1,8 +1,7 @@
 // Copyright 2012-2026 David Robillard <d@drobilla.net>
 // SPDX-License-Identifier: ISC
 
-#include <puglutil/demo_utils.h>
-#include <puglutil/strings.h>
+#include <puglutil/loop_tracker.h>
 #include <puglutil/test_utils.h>
 #include <traje/traje.h>
 
@@ -24,6 +23,7 @@ static const double loop_duration = 2.5; // Total duration of animation loop (s)
 static const double turn_duration = 1.0; // Duration of a full button turn (s)
 
 typedef struct {
+  PuglLoopTracker tracker; // Must be first!
   PuglWorld*      world;
   PuglView*       view;
   PuglTestOptions opts;
@@ -238,14 +238,6 @@ onExpose(PuglTestApp* app, PuglView* view, const PuglExposeEvent* event)
 }
 
 static void
-onClose(PuglView* view)
-{
-  PuglTestApp* app = (PuglTestApp*)puglGetHandle(view);
-
-  app->quit = 1;
-}
-
-static void
 obscureMouseCursor(PuglView* const view,
                    const ViewScale scale,
                    const double    mouseX,
@@ -265,14 +257,14 @@ onEvent(PuglView* view, const PuglEvent* event)
 {
   PuglTestApp* app = (PuglTestApp*)puglGetHandle(view);
 
-  traje_begin(app->tracer, puglEventTypeName(event->type));
-  printEvent(event, "Event: ", app->opts.verbose);
+  puglTrackViewEventBegin(view, "", event, app->opts.verbose);
 
   const ViewScale scale = getScale(view);
   switch (event->type) {
   case PUGL_KEY_PRESS:
     if (event->key.key == 'q' || event->key.key == PUGL_KEY_ESCAPE) {
-      app->quit = 1;
+      const PuglEvent terminator = {{PUGL_CLOSE, 0U}};
+      puglSendEvent(view, &terminator);
     }
     break;
   case PUGL_BUTTON_PRESS:
@@ -325,29 +317,12 @@ onEvent(PuglView* view, const PuglEvent* event)
     app->lastDrawnMouseX = app->currentMouseX;
     app->lastDrawnMouseY = app->currentMouseY;
     break;
-  case PUGL_CLOSE:
-    onClose(view);
-    break;
   default:
     break;
   }
 
-  traje_end(app->tracer, puglEventTypeName(event->type));
+  puglTrackViewEventEnd(view, event);
   return PUGL_SUCCESS;
-}
-
-static double
-updateTimeout(const PuglTestApp* const app)
-{
-  if (!app->opts.sync) {
-    return 0.0; // VSync explicitly disabled, run as fast as possible
-  }
-
-  // Wait until we should probably start rendering the next frame
-  const int    rate         = puglGetViewHint(app->view, PUGL_REFRESH_RATE);
-  const double now          = puglGetTime(app->world);
-  const double drawDuration = app->lastFlushTime - app->lastBlankTime;
-  return (app->lastFlushTime + (1.0 / rate) - drawDuration) - now;
 }
 
 int
@@ -367,6 +342,7 @@ main(int argc, char** argv)
 
   app.world = puglNewWorld(PUGL_PROGRAM, 0);
   resetMouse(&app);
+  puglSetWorldHandle(app.world, &app);
   puglSetWorldString(app.world, PUGL_CLASS_NAME, "PuglCairoDemo");
 
   app.view = puglNewView(app.world);
@@ -381,28 +357,18 @@ main(int argc, char** argv)
   puglSetViewHint(app.view, PUGL_IGNORE_KEY_REPEAT, app.opts.ignoreKeyRepeat);
   puglSetEventFunc(app.view, onEvent);
 
+  puglTrackerInit(&app.tracker, "pugl_cairo_demo");
+  puglSetWorldEventFunc(app.world, puglTrackWorldEvent);
+
   PuglStatus st = puglShow(app.view, PUGL_SHOW_RAISE);
   if (st) {
     return logError("Failed to show view (%s)\n", puglStrerror(st));
   }
 
-  PuglFpsPrinter fpsPrinter = {puglGetTime(app.world), 0U};
-  while (!app.quit) {
-    traje_begin(app.tracer, "loop");
+  st = puglRun(app.world);
 
-    const double timeout = updateTimeout(&app);
-    puglUpdate(app.world, timeout);
-
-    if (app.opts.continuous) {
-      puglPrintFps(puglGetTime(app.world), &fpsPrinter, &app.framesDrawn);
-    }
-
-    traje_end(app.tracer, "loop");
-    traje_flush(app.tracer);
-  }
-
+  puglTrackerDestroy(&app.tracker);
   puglFreeView(app.view);
   puglFreeWorld(app.world);
-  traje_tracer_free(app.tracer);
-  return 0;
+  return (int)st;
 }

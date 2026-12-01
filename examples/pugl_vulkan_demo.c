@@ -1,4 +1,4 @@
-// Copyright 2019-2023 David Robillard <d@drobilla.net>
+// Copyright 2019-2026 David Robillard <d@drobilla.net>
 // Copyright 2019 Jordan Halase <jordan@halase.me>
 // SPDX-License-Identifier: ISC
 
@@ -9,7 +9,7 @@
   pugl_vulkan_cpp_demo.cpp.
 */
 
-#include <puglutil/demo_utils.h>
+#include <puglutil/loop_tracker.h>
 #include <puglutil/test_utils.h>
 
 #include <pugl/pugl.h>
@@ -78,6 +78,7 @@ typedef struct {
 
 /// Complete application
 typedef struct {
+  PuglLoopTracker tracker; // Must be first!
   PuglTestOptions opts;
   PuglWorld*      world;
   PuglView*       view;
@@ -1000,29 +1001,33 @@ onExpose(PuglView* const view)
 }
 
 static PuglStatus
-onEvent(PuglView* const view, const PuglEvent* const e)
+onEvent(PuglView* const view, const PuglEvent* const event)
 {
+  PuglStatus       st  = PUGL_SUCCESS;
   VulkanApp* const app = (VulkanApp*)puglGetHandle(view);
 
-  printEvent(e, "Event: ", app->opts.verbose);
+  puglTrackViewEventBegin(view, "", event, app->opts.verbose);
 
-  switch (e->type) {
+  switch (event->type) {
   case PUGL_EXPOSE:
-    return onExpose(view);
+    st = onExpose(view);
+    break;
   case PUGL_CONFIGURE:
-    return onConfigure(view, e->configure.width, e->configure.height);
-  case PUGL_CLOSE:
-    app->quit = 1;
+    st = onConfigure(view, event->configure.width, event->configure.height);
     break;
   case PUGL_KEY_PRESS:
-    if (e->key.key == PUGL_KEY_ESCAPE || e->key.key == 'q') {
-      app->quit = 1;
+    if (event->key.key == PUGL_KEY_ESCAPE || event->key.key == 'q') {
+      const PuglEvent terminator = {{PUGL_CLOSE, 0U}};
+
+      st = puglSendEvent(view, &terminator);
     }
     break;
   default:
     break;
   }
-  return PUGL_SUCCESS;
+
+  puglTrackViewEventEnd(view, event);
+  return st;
 }
 
 int
@@ -1049,7 +1054,7 @@ main(int argc, char** argv)
 
   if (!(app.view = puglNewView(app.world))) {
     puglFreeWorld(app.world);
-    return logError("Failed to create Pugl World and View\n");
+    return logError("Failed to create view\n");
   }
 
   // Create Vulkan instance
@@ -1066,7 +1071,10 @@ main(int argc, char** argv)
   puglSetViewHint(app.view, PUGL_RESIZABLE, app.opts.resizable);
   puglSetViewHint(app.view, PUGL_CONTINUOUS, app.opts.continuous);
   puglSetEventFunc(app.view, onEvent);
-  const PuglStatus st = puglRealize(app.view);
+  puglTrackerInit(&app.tracker, "pugl_vulkan_demo");
+  puglSetWorldEventFunc(app.world, puglTrackWorldEvent);
+
+  PuglStatus st = puglRealize(app.view);
   if (st) {
     puglFreeWorld(app.world);
     puglFreeView(app.view);
@@ -1097,16 +1105,14 @@ main(int argc, char** argv)
 
   printf("Swapchain images:            %u\n", app.vk.swapchain->nImages);
 
-  PuglFpsPrinter fpsPrinter = {puglGetTime(app.world), 0U};
-  puglShow(app.view, PUGL_SHOW_RAISE);
-  while (!app.quit) {
-    puglUpdate(app.world, -1.0);
-
-    if (app.opts.continuous) {
-      puglPrintFps(puglGetTime(app.world), &fpsPrinter, &app.framesDrawn);
-    }
+  // Realize and show view
+  if ((st = puglShow(app.view, PUGL_SHOW_RAISE))) {
+    return logError("Failed to show view (%s)\n", puglStrerror(st));
   }
 
+  st = puglRun(app.world);
+
+  puglTrackerDestroy(&app.tracker);
   destroyWorld(&app);
-  return 0;
+  return (int)st;
 }

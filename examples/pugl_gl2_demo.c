@@ -6,6 +6,7 @@
 #include "cube.h"
 #include "cube_data.h"
 
+#include <puglutil/loop_tracker.h>
 #include <puglutil/mat.h>
 #include <puglutil/test_utils.h>
 
@@ -14,16 +15,18 @@
 
 #include <math.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 typedef struct {
-  PuglWorld* world;
-  PuglView*  view;
-  Cube       model;
-  double     lastDrawTime;
-  bool       entered;
-  bool       quit;
-  bool       verbose;
+  PuglLoopTracker tracker; // Must be first!
+  PuglWorld*      world;
+  PuglView*       view;
+  Cube            model;
+  double          lastDrawTime;
+  bool            entered;
+  bool            quit;
+  bool            verbose;
 } PuglGl2Demo;
 
 // clang-format off
@@ -181,7 +184,7 @@ onEvent(PuglView* const view, const PuglEvent* const event)
   PuglGl2Demo* const app   = (PuglGl2Demo*)puglGetWorldHandle(world);
   const PuglArea     size  = puglGetSizeHint(view, PUGL_CURRENT_SIZE);
 
-  printEvent(event, "Event: ", app->verbose);
+  puglTrackViewEventBegin(view, "", event, app->verbose);
 
   switch (event->type) {
   case PUGL_EXPOSE:
@@ -214,6 +217,7 @@ onEvent(PuglView* const view, const PuglEvent* const event)
     break;
   }
 
+  puglTrackViewEventEnd(view, event);
   return PUGL_SUCCESS;
 }
 
@@ -234,6 +238,7 @@ main(int argc, char** argv)
   PuglWorld* const world = puglNewWorld(PUGL_PROGRAM, 0);
   PuglView* const  view  = puglNewView(world);
   PuglGl2Demo      app   = {
+    {NULL, 0.0, 0U, 0U},
     world,
     view,
     {{0.0f, 0.0f, 10.0f}, 1.0f, 30.0f, -30.0f},
@@ -249,6 +254,8 @@ main(int argc, char** argv)
   puglSetViewString(view, PUGL_WINDOW_TITLE, "Pugl GL 2.0 Demo");
   puglSetBackend(view, puglGlBackend());
   puglSetEventFunc(view, onEvent);
+  puglTrackerInit(&app.tracker, "pugl_gl2_demo");
+  puglSetWorldEventFunc(world, puglTrackWorldEvent);
 
   // Set view hints
   puglSetSizeHint(view, PUGL_DEFAULT_SIZE, 640, 480);
@@ -277,6 +284,7 @@ main(int argc, char** argv)
   }
 
   // Destroy everything
+  puglTrackerDestroy(&app.tracker);
   puglFreeView(view);
   puglFreeWorld(world);
   return 0;

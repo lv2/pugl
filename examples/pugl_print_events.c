@@ -49,12 +49,9 @@ main(void)
     return logError("Failed to show view (%s)\n", puglStrerror(st));
   }
 
-  while (!app.quit) {
-    puglUpdate(app.world, -1.0);
-  }
+  st = puglRun(app.world);
 
   puglFreeView(app.view);
   puglFreeWorld(app.world);
-
-  return 0;
+  return (int)st;
 }

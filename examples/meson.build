@@ -67,6 +67,12 @@ if (host_machine.system() == 'windows' and
   endif
 endif
 
+example_deps = [
+  pugl_dep,
+  puglutil_dep,
+  traje_dep,
+]
+
 subdir('shaders')
 
 if host_machine.system() == 'darwin'
@@ -96,7 +102,7 @@ else
   foreach example : stub_examples
     source = [example]
     target = example.split('.')[0]
-    dependencies = [pugl_dep, pugl_stub_dep, puglutil_dep]
+    dependencies = example_deps + [pugl_stub_dep]
     defines = []
 
     executable(
@@ -113,20 +119,16 @@ else
     foreach example : gl_examples
       source = [example] + shader_headers
       target = example.split('.')[0]
-      c_args = example_defines + example_c_args + opengl_args
+      c_args = example_defines + example_c_args + opengl_args + traje_args
+      example_c_args += traje_args
       if cc.get_id() == 'gcc' and warning_level in ['everything', '3']
         c_args += ['-Wno-pedantic']
       endif
 
-      dependencies = [dl_dep, m_dep, pugl_dep, pugl_gl_dep, puglutil_dep]
+      dependencies = example_deps + [dl_dep, m_dep, pugl_gl_dep]
 
       if target != 'pugl_gl2_demo'
         source += modern_gl_sources
-      endif
-
-      if target == 'pugl_shader_demo'
-        dependencies += [traje_dep]
-        c_args += traje_args
       endif
 
       executable(
@@ -148,7 +150,7 @@ else
         target,
         example,
         c_args: example_defines + example_c_args + traje_args,
-        dependencies: [m_dep, pugl_dep, pugl_cairo_dep, puglutil_dep, traje_dep],
+        dependencies: example_deps + [m_dep, pugl_cairo_dep],
         implicit_include_directories: false,
       )
     endforeach
@@ -159,7 +161,7 @@ else
     foreach example : vulkan_examples
       source = [example]
       target = example.split('.')[0]
-      dependencies = [dl_dep, pugl_vulkan_dep, puglutil_dep]
+      dependencies = example_deps + [dl_dep, pugl_vulkan_dep]
 
       executable(
         target,

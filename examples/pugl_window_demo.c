@@ -10,7 +10,7 @@
 
 #include "glad/glad.h"
 
-#include <puglutil/demo_utils.h>
+#include <puglutil/loop_tracker.h>
 #include <puglutil/test_utils.h>
 
 #include <pugl/gl.h>
@@ -33,6 +33,7 @@ typedef struct {
 } CubeView;
 
 typedef struct {
+  PuglLoopTracker tracker; // Must be first!
   PuglTestOptions opts;
   PuglWorld*      world;
   CubeView        cubes[2];
@@ -166,7 +167,7 @@ onEvent(PuglView* view, const PuglEvent* event)
   CubeView*    cube  = (CubeView*)puglGetHandle(view);
 
   const char* const prefix = cube == &app->cubes[0] ? "View 1: " : "View 2: ";
-  printEvent(event, prefix, app->verbose);
+  puglTrackViewEventBegin(view, prefix, event, app->opts.verbose);
 
   switch (event->type) {
   case PUGL_REALIZE:
@@ -214,6 +215,7 @@ onEvent(PuglView* view, const PuglEvent* event)
     break;
   }
 
+  puglTrackViewEventEnd(view, event);
   return PUGL_SUCCESS;
 }
 
@@ -238,6 +240,8 @@ main(int argc, char** argv)
 
   puglSetWorldHandle(app.world, &app);
   puglSetWorldString(app.world, PUGL_CLASS_NAME, "PuglWindowDemo");
+  puglTrackerInit(&app.tracker, "pugl_window_demo");
+  puglSetWorldEventFunc(app.world, puglTrackWorldEvent);
 
   PuglStatus st = PUGL_SUCCESS;
   for (unsigned i = 0; i < 2; ++i) {
@@ -280,22 +284,13 @@ main(int argc, char** argv)
     }
   }
 
-  PuglFpsPrinter fpsPrinter  = {puglGetTime(app.world), 0U};
-  unsigned       framesDrawn = 0;
-  while (!app.quit) {
-    puglUpdate(app.world, app.continuous ? 0.0 : -1.0);
-    ++framesDrawn;
-
-    if (app.continuous) {
-      puglPrintFps(puglGetTime(app.world), &fpsPrinter, &framesDrawn);
-    }
-  }
+  st = puglRun(app.world);
 
   for (size_t i = 0; i < 2; ++i) {
     puglFreeView(app.cubes[i].view);
   }
 
+  puglTrackerDestroy(&app.tracker);
   puglFreeWorld(app.world);
-
-  return 0;
+  return (int)st;
 }

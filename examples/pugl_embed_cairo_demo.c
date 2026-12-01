@@ -1,6 +1,7 @@
 // Copyright 2012-2026 David Robillard <d@drobilla.net>
 // SPDX-License-Identifier: ISC
 
+#include <puglutil/loop_tracker.h>
 #include <puglutil/test_utils.h>
 
 #include <pugl/cairo.h>
@@ -21,11 +22,12 @@ static const uint8_t borderWidth = 96U;
 static const uint8_t pad         = 8U;
 
 typedef struct {
-  PuglWorld* world;
-  PuglView*  parent;
-  PuglView*  child;
-  bool       quit;
-  bool       verbose;
+  PuglLoopTracker tracker; // Must be first!
+  PuglWorld*      world;
+  PuglView*       parent;
+  PuglView*       child;
+  bool            quit;
+  bool            verbose;
 } App;
 
 static void
@@ -153,7 +155,7 @@ onParentEvent(PuglView* view, const PuglEvent* event)
 {
   App* const app = (App*)puglGetHandle(view);
 
-  printEvent(event, "Parent: ", app->verbose);
+  puglTrackViewEventBegin(view, "Parent: ", event, app->verbose);
 
   switch (event->type) {
   case PUGL_CONFIGURE:
@@ -179,6 +181,7 @@ onParentEvent(PuglView* view, const PuglEvent* event)
     break;
   }
 
+  puglTrackViewEventEnd(view, event);
   return PUGL_SUCCESS;
 }
 
@@ -187,7 +190,7 @@ onChildEvent(PuglView* view, const PuglEvent* event)
 {
   App* app = (App*)puglGetHandle(view);
 
-  printEvent(event, "Child:  ", app->verbose);
+  puglTrackViewEventBegin(view, "Child: ", event, app->verbose);
 
   switch (event->type) {
   case PUGL_CONFIGURE:
@@ -210,6 +213,7 @@ onChildEvent(PuglView* view, const PuglEvent* event)
     break;
   }
 
+  puglTrackViewEventEnd(view, event);
   return PUGL_SUCCESS;
 }
 
@@ -227,6 +231,7 @@ main(int argc, char** argv)
 
   app.verbose = opts.verbose;
   app.world   = puglNewWorld(PUGL_PROGRAM, 0);
+  puglSetWorldHandle(app.world, &app);
   puglSetWorldString(app.world, PUGL_CLASS_NAME, "PuglEmbedDemo");
 
   app.parent = puglNewView(app.world);
@@ -240,6 +245,9 @@ main(int argc, char** argv)
   puglSetViewHint(app.parent, PUGL_IGNORE_KEY_REPEAT, opts.ignoreKeyRepeat);
   puglSetHandle(app.parent, &app);
   puglSetEventFunc(app.parent, onParentEvent);
+
+  puglTrackerInit(&app.tracker, "pugl_embed_cairo_demo");
+  puglSetWorldEventFunc(app.world, puglTrackWorldEvent);
 
   if ((st = puglRealize(app.parent))) {
     return logError("Failed to realize parent (%s)\n", puglStrerror(st));
@@ -268,13 +276,11 @@ main(int argc, char** argv)
   puglShow(app.parent, PUGL_SHOW_RAISE);
   puglShow(app.child, PUGL_SHOW_RAISE);
 
-  while (!app.quit) {
-    puglUpdate(app.world, -1.0);
-  }
+  st = puglRun(app.world);
 
+  puglTrackerDestroy(&app.tracker);
   puglFreeView(app.child);
   puglFreeView(app.parent);
   puglFreeWorld(app.world);
-
-  return 0;
+  return (int)st;
 }

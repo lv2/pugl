@@ -9,6 +9,7 @@
 
 #include <pugl/pugl.h>
 
+#include <assert.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -87,6 +88,14 @@ puglGetWorldHandle(PuglWorld* world)
 }
 
 PuglStatus
+puglSetWorldEventFunc(PuglWorld* const         world,
+                      const PuglWorldEventFunc eventFunc)
+{
+  world->eventFunc = eventFunc;
+  return PUGL_SUCCESS;
+}
+
+PuglStatus
 puglSetWorldString(PuglWorld* const     world,
                    const PuglStringHint key,
                    const char* const    value)
@@ -158,6 +167,44 @@ puglUpdate(PuglWorld* const world, const double timeout)
 
   world->state = startState;
   return st;
+}
+
+static PuglStatus
+dispatchWorldEvent(PuglWorld* const world, const PuglEventType type)
+{
+  assert(type == PUGL_UPDATE_BEGIN || type == PUGL_UPDATE_END ||
+         type == PUGL_EXIT);
+
+  if (world->eventFunc) {
+    const PuglEvent event = {{type, 0U}};
+    return world->eventFunc(world, &event);
+  }
+
+  return PUGL_SUCCESS;
+}
+
+static bool
+viewsExist(const PuglWorld* const world)
+{
+  for (size_t i = 0; i < world->numViews; ++i) {
+    if (!world->views[i]->closed) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+PuglStatus
+puglRun(PuglWorld* const world)
+{
+  while (viewsExist(world)) {
+    dispatchWorldEvent(world, PUGL_UPDATE_BEGIN);
+    puglUpdate(world, 0.0);
+    dispatchWorldEvent(world, PUGL_UPDATE_END);
+  }
+
+  return dispatchWorldEvent(world, PUGL_EXIT);
 }
 
 PuglView*

@@ -409,6 +409,9 @@ public:
   {
     return static_cast<Status>(puglUpdate(cobj(), timeout));
   }
+
+  /// @copydoc puglRun
+  Status run() noexcept { return static_cast<Status>(puglRun(cobj())); }
 };
 
 /**
@@ -917,8 +920,12 @@ private:
       return target.onEvent(UnrealizeEvent{event->any});
     case PUGL_CONFIGURE:
       return target.onEvent(ConfigureEvent{event->configure});
+    case PUGL_UPDATE_BEGIN:
+      break;
     case PUGL_UPDATE:
       return target.onEvent(UpdateEvent{event->any});
+    case PUGL_UPDATE_END:
+      break;
     case PUGL_BLANK:
       return target.onEvent(BlankEvent{event->any});
     case PUGL_DAMAGE:
@@ -929,6 +936,8 @@ private:
       return target.onEvent(FlushEvent{event->any});
     case PUGL_CLOSE:
       return target.onEvent(CloseEvent{event->any});
+    case PUGL_EXIT:
+      break;
     case PUGL_FOCUS_IN:
       return target.onEvent(FocusInEvent{event->focus});
     case PUGL_FOCUS_OUT:

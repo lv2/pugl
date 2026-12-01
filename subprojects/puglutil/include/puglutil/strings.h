@@ -319,8 +319,12 @@ puglEventTypeName(const PuglEventType type)
     return "UNREALIZE";
   case PUGL_CONFIGURE:
     return "CONFIGURE";
+  case PUGL_UPDATE_BEGIN:
+    return "UPDATE_BEGIN";
   case PUGL_UPDATE:
     return "UPDATE";
+  case PUGL_UPDATE_END:
+    return "UPDATE_END";
   case PUGL_BLANK:
     return "BLANK";
   case PUGL_DAMAGE:
@@ -331,6 +335,8 @@ puglEventTypeName(const PuglEventType type)
     return "FLUSH";
   case PUGL_CLOSE:
     return "CLOSE";
+  case PUGL_EXIT:
+    return "EXIT";
   case PUGL_FOCUS_IN:
     return "FOCUS_IN";
   case PUGL_FOCUS_OUT:

@@ -10,6 +10,7 @@
 
 #include "glad/glad.h"
 
+#include <puglutil/loop_tracker.h>
 #include <puglutil/test_utils.h>
 
 #include <pugl/gl.h>
@@ -34,10 +35,10 @@ typedef struct {
 } CubeView;
 
 typedef struct {
+  PuglLoopTracker tracker; // Must be first!
   PuglTestOptions opts;
   PuglWorld*      world;
   CubeView        cube;
-  int             quit;
   bool            continuous;
   bool            verbose;
 } PuglTestApp;
@@ -123,11 +124,9 @@ onKeyPress(PuglView* const view, const PuglKeyEvent* const event)
 {
   static const char* const copyString = "Pugl test";
 
-  PuglWorld* const   world = puglGetWorld(view);
-  PuglTestApp* const app   = (PuglTestApp*)puglGetWorldHandle(world);
-
   if (event->key == 'q' || event->key == PUGL_KEY_ESCAPE) {
-    app->quit = 1;
+    const PuglEvent terminator = {{PUGL_CLOSE, 0U}};
+    puglSendEvent(view, &terminator);
   } else if ((event->state & PUGL_MOD_CTRL) && event->key == 'c') {
     puglSetClipboard(view,
                      PUGL_CLIPBOARD_GENERAL,
@@ -204,7 +203,7 @@ onEvent(PuglView* view, const PuglEvent* event)
   PuglTestApp* app   = (PuglTestApp*)puglGetWorldHandle(world);
   CubeView*    cube  = (CubeView*)puglGetHandle(view);
 
-  printEvent(event, "Event: ", app->verbose);
+  puglTrackViewEventBegin(view, "", event, app->opts.verbose);
 
   switch (event->type) {
   case PUGL_REALIZE:
@@ -215,9 +214,6 @@ onEvent(PuglView* view, const PuglEvent* event)
     break;
   case PUGL_EXPOSE:
     onExpose(view);
-    break;
-  case PUGL_CLOSE:
-    app->quit = 1;
     break;
   case PUGL_KEY_PRESS:
     onKeyPress(view, &event->key);
@@ -253,6 +249,7 @@ onEvent(PuglView* view, const PuglEvent* event)
     break;
   }
 
+  puglTrackViewEventEnd(view, event);
   return PUGL_SUCCESS;
 }
 
@@ -304,16 +301,17 @@ main(int argc, char** argv)
   puglSetHandle(view, &app.cube);
   puglSetEventFunc(view, onEvent);
 
+  puglTrackerInit(&app.tracker, "pugl_clipboard_demo");
+  puglSetWorldEventFunc(app.world, puglTrackWorldEvent);
+
   if ((st = puglShow(view, PUGL_SHOW_RAISE))) {
     return logError("Failed to show view (%s)\n", puglStrerror(st));
   }
 
-  while (!app.quit) {
-    puglUpdate(app.world, app.continuous ? 0.0 : -1.0);
-  }
+  st = puglRun(app.world);
 
+  puglTrackerDestroy(&app.tracker);
   puglFreeView(app.cube.view);
   puglFreeWorld(app.world);
-
-  return 0;
+  return (int)st;
 }

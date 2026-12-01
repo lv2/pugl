@@ -130,12 +130,15 @@ typedef enum {
   PUGL_REALIZE,        ///< View realized, a #PuglRealizeEvent
   PUGL_UNREALIZE,      ///< View unrealized, a #PuglUnrealizeEvent
   PUGL_CONFIGURE,      ///< View configured, a #PuglConfigureEvent
+  PUGL_UPDATE_BEGIN,   ///< Start of a world update, a #PuglAnyEvent
   PUGL_UPDATE,         ///< View update before draw, a #PuglUpdateEvent
+  PUGL_UPDATE_END,     ///< End of a world update, a #PuglAnyEvent
   PUGL_BLANK,          ///< View exposure started, a #PuglBlankEvent
   PUGL_DAMAGE,         ///< View damage to be exposed, a #PuglBlankEvent
   PUGL_EXPOSE,         ///< View expose, a #PuglExposeEvent
   PUGL_FLUSH,          ///< View exposure finished, a #PuglFlushEvent
   PUGL_CLOSE,          ///< View will be closed, a #PuglCloseEvent
+  PUGL_EXIT,           ///< Application exiting, a #PuglAnyEvent
   PUGL_FOCUS_IN,       ///< Keyboard focus entered view, a #PuglFocusEvent
   PUGL_FOCUS_OUT,      ///< Keyboard focus left view, a #PuglFocusEvent
   PUGL_KEY_PRESS,      ///< Key pressed, a #PuglKeyEvent
@@ -864,6 +867,10 @@ typedef uintptr_t PuglNativeView;
 */
 typedef struct PuglWorldImpl PuglWorld;
 
+/// A function called when a global event occurs
+typedef PuglStatus (*PuglWorldEventFunc)(PuglWorld*       world,
+                                         const PuglEvent* event);
+
 /// The type of a World
 typedef enum {
   PUGL_PROGRAM, ///< Top-level application
@@ -911,6 +918,10 @@ puglSetWorldHandle(PuglWorld* world, void* handle);
 /// Get the user data for the world
 PUGL_API void*
 puglGetWorldHandle(PuglWorld* world);
+
+/// Set the function to call when a global event occurs
+PUGL_API PuglStatus
+puglSetWorldEventFunc(PuglWorld* world, PuglWorldEventFunc eventFunc);
 
 /// Return the native world handle
 PUGL_API PuglNativeWorld
@@ -984,6 +995,12 @@ puglGetTime(const PuglWorld* world);
 */
 PUGL_API PuglStatus
 puglUpdate(PuglWorld* world, double timeout);
+
+/**
+   Run the program until termination.
+*/
+PUGL_API PuglStatus
+puglRun(PuglWorld* world);
 
 /**
    @}
@@ -1168,7 +1185,7 @@ typedef enum {
 /// The number of #PuglSizeHint values
 #define PUGL_NUM_SIZE_HINTS 7U
 
-/// A function called when an event occurs
+/// A function called when a view event occurs
 typedef PuglStatus (*PuglEventFunc)(PuglView* view, const PuglEvent* event);
 
 /**

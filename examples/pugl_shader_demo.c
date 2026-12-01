@@ -32,12 +32,10 @@
 
 #include "glad/glad.h"
 
-#include <puglutil/demo_utils.h>
+#include <puglutil/loop_tracker.h>
 #include <puglutil/mat.h>
 #include <puglutil/rect.h>
-#include <puglutil/strings.h>
 #include <puglutil/test_utils.h>
-#include <traje/traje.h>
 
 #include <pugl/gl.h>
 #include <pugl/pugl.h>
@@ -54,11 +52,11 @@ static const uintptr_t resizeTimerId = 1U;
 static const unsigned rectIndices[4] = {0, 1, 2, 3};
 
 typedef struct {
+  PuglLoopTracker tracker; // Must be first!
   const char*     programPath;
   PuglWorld*      world;
   PuglView*       view;
   PuglTestOptions opts;
-  TrajeTracer*    tracer;
   size_t          numRects;
   Rect*           rects;
   ShaderProgram   drawRect;
@@ -73,7 +71,6 @@ typedef struct {
   double          mouseY;
   PuglArea        size;
   unsigned        framesDrawn;
-  int             quit;
 } PuglTestApp;
 
 static PuglStatus
@@ -176,8 +173,7 @@ onEvent(PuglView* view, const PuglEvent* event)
   PuglStatus   st  = PUGL_SUCCESS;
   PuglTestApp* app = (PuglTestApp*)puglGetHandle(view);
 
-  traje_begin(app->tracer, puglEventTypeName(event->type));
-  printEvent(event, "Event: ", app->opts.verbose);
+  puglTrackViewEventBegin(view, "", event, app->opts.verbose);
 
   switch (event->type) {
   case PUGL_REALIZE:
@@ -202,9 +198,6 @@ onEvent(PuglView* view, const PuglEvent* event)
   case PUGL_FLUSH:
     app->lastFlushTime = puglGetTime(puglGetWorld(view));
     break;
-  case PUGL_CLOSE:
-    app->quit = 1;
-    break;
   case PUGL_LOOP_ENTER:
     puglStartTimer(view, resizeTimerId, refreshPeriod(view));
     break;
@@ -213,7 +206,8 @@ onEvent(PuglView* view, const PuglEvent* event)
     break;
   case PUGL_KEY_PRESS:
     if (event->key.key == 'q' || event->key.key == PUGL_KEY_ESCAPE) {
-      app->quit = 1;
+      const PuglEvent terminator = {{PUGL_CLOSE, 0U}};
+      puglSendEvent(view, &terminator);
     }
     st = app->opts.continuous ? PUGL_SUCCESS : puglObscureView(view);
     break;
@@ -231,7 +225,7 @@ onEvent(PuglView* view, const PuglEvent* event)
     break;
   }
 
-  traje_end(app->tracer, puglEventTypeName(event->type));
+  puglTrackViewEventEnd(view, event);
   return st;
 }
 
@@ -305,6 +299,11 @@ setupPugl(PuglTestApp* app)
   }
   puglSetHandle(app->view, app);
   puglSetEventFunc(app->view, onEvent);
+
+  // Set up loop/event tracker to log FPS and log/trace events
+  puglSetWorldHandle(app->world, app);
+  puglTrackerInit(&app->tracker, "pugl_shader_demo");
+  puglSetWorldEventFunc(app->world, puglTrackWorldEvent);
 }
 
 static PuglStatus
@@ -437,9 +436,6 @@ main(int argc, char** argv)
   app.programPath = argv[0];
   app.opts        = puglDefaultTestOptions();
 
-  app.tracer =
-    traje_tracer_new("pugl_shader_demo", "main", "pugl_shader_demo.json", 128);
-
   // Parse command line options
   if (parseOptions(&app, argc, argv)) {
     puglPrintTestUsage("pugl_shader_demo", "[NUM_RECTS]");
@@ -457,21 +453,13 @@ main(int argc, char** argv)
   // Print initial actual view hints (possibly updated by the backend)
   printViewHints(app.view);
 
-  // Grind away, drawing continuously
-  PuglFpsPrinter fpsPrinter = {puglGetTime(app.world), 0U};
-  while (!app.quit) {
-    traje_begin(app.tracer, "loop");
-    puglUpdate(app.world, updateTimeout(&app));
-    puglPrintFps(puglGetTime(app.world), &fpsPrinter, &app.framesDrawn);
-    traje_end(app.tracer, "loop");
-    traje_flush(app.tracer);
-  }
+  (void)updateTimeout;
+  st = puglRun(app.world);
 
   // Destroy everything
+  puglTrackerDestroy(&app.tracker);
   puglFreeView(app.view);
   puglFreeWorld(app.world);
   free(app.rects);
-  traje_tracer_free(app.tracer);
-
-  return 0;
+  return (int)st;
 }
