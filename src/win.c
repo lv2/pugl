@@ -1109,6 +1109,9 @@ handleMessage(PuglView* view, UINT message, WPARAM wParam, LPARAM lParam)
     break;
   case WM_SYSCHAR:
     return TRUE;
+  case WM_GETDLGCODE:
+    // hosts that run IsDialogMessage would otherwise keep arrows, Tab and Enter
+    return DLGC_WANTALLKEYS;
   case PUGL_LOCAL_CLIENT_MSG:
     event.client.type  = PUGL_CLIENT;
     event.client.data1 = (uintptr_t)wParam;
